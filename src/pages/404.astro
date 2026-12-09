@@ -1,0 +1,31 @@
+---
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { HOT_SEARCH_SHORTCUTS } from '@data/keywords';
+
+const title = '404 页面未找到 - 梯子星球';
+const description = '您访问的页面不存在或已迁移，可通过全站搜索或热门专题入口继续探索梯子星球 TIZI PLANET。';
+---
+
+<BaseLayout title={title} description={description} noindex={true}>
+  <section class="section" data-pagefind-ignore>
+    <div class="container" style="max-width: 760px; text-align: center; padding-block: 3rem;">
+      <span class="eyebrow">SIGNAL LOST · 404</span>
+      <h1 class="section-title" style="font-size: clamp(2rem, 4vw, 3rem); margin-top: 0.6rem;">
+        未找到该坐标页面
+      </h1>
+      <p class="section-desc" style="margin: 1rem auto 2rem;">
+        您访问的链接可能已更改或输入有误。您可以返回首页、使用全站搜索，或直接进入以下热门网络专题。
+      </p>
+      <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; margin-bottom: 2.5rem;">
+        <a href="/" class="btn btn-primary">返回梯子星球首页</a>
+        <a href="/search/" class="btn btn-secondary">全站搜索</a>
+        <a href="/site-map/" class="btn btn-ghost">查看网站地图</a>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 0.55rem;">
+        {HOT_SEARCH_SHORTCUTS.slice(0, 10).map((item) => (
+          <a href={item.href} class="badge badge-teal">{item.label}</a>
+        ))}
+      </div>
+    </div>
+  </section>
+</BaseLayout>

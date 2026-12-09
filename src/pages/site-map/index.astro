@@ -1,0 +1,101 @@
+---
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { getPublishedArticles, normalizePermalink } from '@utils/articles';
+import { CATEGORIES, type CategoryKey } from '@data/categories';
+import { KEYWORD_DATABASE } from '@data/keywords';
+import { getPublishedBrands } from '@data/airports';
+
+const articles = await getPublishedArticles();
+const brands = getPublishedBrands();
+const categories = Object.values(CATEGORIES);
+
+const title = '网站地图｜全站栏目、文章索引与关键词地图 - 梯子星球';
+const description =
+  '梯子星球 TIZI PLANET 完整 HTML 网站地图，按栏目列出全站核心专题、网络线路、IP知识、客户端百科、代理协议、使用教程及品牌档案入口。';
+---
+
+<BaseLayout title={title} description={description}>
+  <section class="section">
+    <div class="container">
+      <ol class="breadcrumbs">
+        <li><a href="/">首页</a></li>
+        <li aria-current="page">网站地图</li>
+      </ol>
+      <span class="eyebrow">HTML SITEMAP</span>
+      <h1 class="section-title" style="font-size: clamp(1.85rem, 3vw, 2.45rem);">全站网站地图</h1>
+      <p class="section-desc" style="margin-bottom: 1.5rem;">
+        已发布深度文章 <strong>{articles.length}</strong> 篇 · 关键词数据库映射 <strong>{KEYWORD_DATABASE.length}</strong> 组 · XML Sitemap：<a href="/sitemap-index.xml">/sitemap-index.xml</a>
+      </p>
+
+      <div class="grid-3" style="margin-bottom: 2.5rem;">
+        <div class="card">
+          <h2 style="margin: 0 0 0.75rem; font-size: 1.1rem;">全站核心栏目</h2>
+          <ul class="map-list">
+            <li><a href="/">首页（2026机场推荐）</a></li>
+            <li><a href="/brands/">品牌档案库（已发布 {brands.length} 家）</a></li>
+            <li><a href="/routes/">网络线路知识中心</a></li>
+            <li><a href="/ip/">IP 类型知识中心</a></li>
+            <li><a href="/clients/">客户端中心</a></li>
+            <li><a href="/protocols/">代理协议百科</a></li>
+            <li><a href="/guides/">知识中心与教程库</a></li>
+            <li><a href="/search/">全站搜索（Pagefind）</a></li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h2 style="margin: 0 0 0.75rem; font-size: 1.1rem;">站点信息与规范</h2>
+          <ul class="map-list">
+            <li><a href="/about/">关于我们</a></li>
+            <li><a href="/editorial-policy/">编辑原则与核验规范</a></li>
+            <li><a href="/updates/">内容更新日志</a></li>
+            <li><a href="/contact/">联系我们</a></li>
+            <li><a href="/privacy/">隐私政策</a></li>
+            <li><a href="/terms/">使用条款</a></li>
+            <li><a href="/rss.xml">RSS 订阅源</a></li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h2 style="margin: 0 0 0.75rem; font-size: 1.1rem;">核心推荐支柱</h2>
+          <ul class="map-list">
+            <li><a href="/airport-recommendations/">2026机场推荐完整指南</a></li>
+            <li><a href="/ladder-recommendations/">2026梯子推荐</a></li>
+            <li><a href="/airport-ranking/">机场推荐排名</a></li>
+            <li><a href="/airport-reviews/">机场测评指南</a></li>
+            <li><a href="/airport-pricing/">机场套餐价格对比</a></li>
+            <li><a href="/airport-comparison/">机场横向对比</a></li>
+            <li><a href="/airport-buying-guide/">机场选购指南</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        {categories.map((cat) => {
+          const list = articles.filter((a) => a.data.category === (cat.key as CategoryKey));
+          return (
+            <div class="card">
+              <h2 style="margin: 0 0 0.8rem; font-size: 1.12rem;">{cat.label}（{list.length}）</h2>
+              <ul class="map-list">
+                {list.map((a) => (
+                  <li>
+                    <a href={normalizePermalink(a.data.permalink)}>{a.data.title}</a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .map-list {
+    margin: 0;
+    padding-left: 1.15rem;
+    display: grid;
+    gap: 0.42rem;
+    font-size: 0.9rem;
+  }
+</style>

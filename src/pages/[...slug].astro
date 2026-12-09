@@ -1,0 +1,47 @@
+---
+import { render } from 'astro:content';
+import ArticleLayout from '@layouts/ArticleLayout.astro';
+import {
+  getPublishedArticles,
+  getRelatedArticles,
+  estimateReadingMinutes,
+  type ArticleEntry,
+} from '@utils/articles';
+
+export async function getStaticPaths() {
+  const articles = await getPublishedArticles();
+  return articles.map((article) => ({
+    params: { slug: article.data.permalink.replace(/^\/+|\/+$/g, '') },
+    props: { article },
+  }));
+}
+
+interface Props {
+  article: ArticleEntry;
+}
+
+const { article } = Astro.props;
+const { Content, headings } = await render(article);
+const relatedArticles = await getRelatedArticles(article, 6);
+const readingMinutes = estimateReadingMinutes(article.body);
+---
+
+<ArticleLayout
+  title={article.data.title}
+  seoTitle={article.data.seoTitle}
+  description={article.data.description}
+  permalink={article.data.permalink}
+  category={article.data.category}
+  tags={article.data.tags}
+  publishedAt={article.data.publishedAt}
+  updatedAt={article.data.updatedAt}
+  readingMinutes={readingMinutes}
+  directAnswer={article.data.directAnswer}
+  headings={headings}
+  faqs={article.data.faqs}
+  howToSteps={article.data.howToSteps}
+  references={article.data.references}
+  relatedArticles={relatedArticles}
+>
+  <Content />
+</ArticleLayout>

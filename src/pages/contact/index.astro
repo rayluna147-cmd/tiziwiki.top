@@ -1,0 +1,42 @@
+---
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { SITE } from '@data/site';
+
+const title = '联系我们｜资料勘误、品牌档案提交与技术交流 - 梯子星球';
+const description =
+  '联系梯子星球 TIZI PLANET 编辑团队：提交文章勘误、补充机场品牌核验档案、反馈死链或建议新增客户端与网络技术专题。';
+---
+
+<BaseLayout title={title} description={description}>
+  <section class="section">
+    <div class="container" style="max-width: 820px;">
+      <ol class="breadcrumbs">
+        <li><a href="/">首页</a></li>
+        <li aria-current="page">联系我们</li>
+      </ol>
+      <span class="eyebrow">CONTACT EDITORIAL</span>
+      <h1 class="section-title" style="font-size: clamp(1.85rem, 3vw, 2.45rem);">联系梯子星球</h1>
+      <p class="section-desc" style="margin-bottom: 2rem;">
+        欢迎就内容勘误、客户端更新、线路与协议技术讨论及品牌档案资料核验与我们取得联系。
+      </p>
+
+      <div class="grid-2">
+        <div class="card">
+          <span class="badge badge-teal">编辑部邮箱</span>
+          <h2 style="margin: 0.65rem 0 0.45rem; font-size: 1.15rem;">勘误与资料提交</h2>
+          <p class="section-desc" style="font-size: 0.9rem;">
+            请发送邮件至 <a href={`mailto:${SITE.email}`}><code>{SITE.email}</code></a>，并在标题中注明页面 URL 或品牌名称，以便快速核查处理。
+          </p>
+        </div>
+
+        <div class="card">
+          <span class="badge badge-orange">档案补充规范</span>
+          <h2 style="margin: 0.65rem 0 0.45rem; font-size: 1.15rem;">提交品牌档案所需信息</h2>
+          <p class="section-desc" style="font-size: 0.9rem;">
+            提交机场品牌入库或变更时，请附带可核验的官网地址、最新公开套餐表（月付/年付/一次性）、线路类型与协议兼容说明。
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

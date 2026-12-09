@@ -1,0 +1,160 @@
+---
+import BaseLayout from '@layouts/BaseLayout.astro';
+import ArticleCard from '@components/ArticleCard.astro';
+import { getPublishedArticles, estimateReadingMinutes } from '@utils/articles';
+import { CATEGORIES, type CategoryKey } from '@data/categories';
+import { SITE } from '@data/site';
+
+const allArticles = await getPublishedArticles();
+const categoryList = Object.values(CATEGORIES);
+
+const title = '知识中心与教程库｜机场订阅、客户端配置与故障排查 - 梯子星球';
+const description =
+  '梯子星球全站知识文档与操作教程中心，支持按分类和标签筛选机场推荐、线路、IP、客户端、协议及订阅故障排查文章。';
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: '首页', item: `${SITE.url}/` },
+    { '@type': 'ListItem', position: 2, name: '知识中心', item: `${SITE.url}/guides/` },
+  ],
+};
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+  <section class="section">
+    <div class="container">
+      <ol class="breadcrumbs">
+        <li><a href="/">首页</a></li>
+        <li aria-current="page">知识中心</li>
+      </ol>
+      <span class="eyebrow">KNOWLEDGE ARCHIVE</span>
+      <h1 class="section-title" style="font-size: clamp(1.8rem, 3vw, 2.45rem);">知识中心与全站文章库</h1>
+      <p class="section-desc">
+        共收录 <strong>{allArticles.length}</strong> 篇深度专题与实操教程，覆盖选型方法、线路与 IP 百科、多平台客户端配置与网络故障排查。
+      </p>
+
+      <div class="cat-filter-bar" id="cat-filter-bar" data-pagefind-ignore>
+        <button type="button" class="cat-tab is-active" data-cat="">全部文章（{allArticles.length}）</button>
+        {categoryList.map((cat) => {
+          const count = allArticles.filter((a) => a.data.category === cat.key).length;
+          return (
+            <button type="button" class="cat-tab" data-cat={cat.key}>
+              {cat.label}（{count}）
+            </button>
+          );
+        })}
+      </div>
+
+      <p id="active-tag-banner" class="tag-banner" hidden></p>
+
+      <div class="grid-3" id="guides-grid">
+        {allArticles.map((a) => (
+          <div
+            class="guide-item"
+            data-cat={a.data.category}
+            data-tags={a.data.tags.join('|')}
+            id={a.data.category === 'troubleshooting' ? 'troubleshooting' : undefined}
+          >
+            <ArticleCard
+              permalink={a.data.permalink}
+              title={a.data.title}
+              description={a.data.description}
+              category={a.data.category as CategoryKey}
+              updatedAt={a.data.updatedAt}
+              readingMinutes={estimateReadingMinutes(a.body)}
+            />
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <script is:inline>
+    (() => {
+      const tabs = document.querySelectorAll('.cat-tab');
+      const items = document.querySelectorAll('.guide-item');
+      const tagBanner = document.getElementById('active-tag-banner');
+      if (!tabs.length || !items.length) return;
+
+      const params = new URLSearchParams(window.location.search);
+      let activeTag = params.get('tag') || '';
+      let activeCat = '';
+
+      if (window.location.hash === '#troubleshooting') {
+        activeCat = 'troubleshooting';
+      }
+
+      function renderFilter() {
+        tabs.forEach((t) => {
+          t.classList.toggle('is-active', (t.getAttribute('data-cat') || '') === activeCat);
+        });
+        if (tagBanner) {
+          if (activeTag) {
+            tagBanner.hidden = false;
+            tagBanner.innerHTML = `当前标签筛选：<strong>#${activeTag}</strong> <button type="button" id="clear-tag-btn" style="margin-left:0.6rem;cursor:pointer;">清除标签</button>`;
+            document.getElementById('clear-tag-btn')?.addEventListener('click', () => {
+              activeTag = '';
+              history.replaceState(null, '', window.location.pathname);
+              renderFilter();
+            });
+          } else {
+            tagBanner.hidden = true;
+          }
+        }
+        items.forEach((el) => {
+          const catOk = !activeCat || el.getAttribute('data-cat') === activeCat;
+          const tags = (el.getAttribute('data-tags') || '').split('|');
+          const tagOk = !activeTag || tags.includes(activeTag);
+          el.style.display = catOk && tagOk ? '' : 'none';
+        });
+      }
+
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          activeCat = tab.getAttribute('data-cat') || '';
+          renderFilter();
+        });
+      });
+
+      renderFilter();
+    })();
+  </script>
+</BaseLayout>
+
+<style>
+  .cat-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+    margin: 1.5rem 0 1.25rem;
+  }
+
+  .cat-tab {
+    padding: 0.48rem 0.95rem;
+    border-radius: 999px;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-card);
+    color: var(--ink-primary);
+    font-size: 0.86rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .cat-tab.is-active,
+  .cat-tab:hover {
+    background: var(--accent-teal);
+    border-color: var(--accent-teal);
+    color: #FFFFFF;
+  }
+
+  .tag-banner {
+    margin: 0 0 1.25rem;
+    padding: 0.65rem 1rem;
+    background: var(--accent-orange-soft);
+    border: 1px solid rgba(217, 119, 69, 0.35);
+    border-radius: var(--radius-sm);
+    font-size: 0.9rem;
+  }
+</style>

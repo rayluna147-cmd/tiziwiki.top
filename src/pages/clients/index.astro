@@ -1,0 +1,148 @@
+---
+import BaseLayout from '@layouts/BaseLayout.astro';
+import ArticleCard from '@components/ArticleCard.astro';
+import { getArticlesByCategory, estimateReadingMinutes } from '@utils/articles';
+import { SITE } from '@data/site';
+
+const clientArticles = await getArticlesByCategory('clients');
+const title = '客户端中心｜Windows、Mac、Android、iOS、Linux机场客户端百科 - 梯子星球';
+const description =
+  '全平台代理客户端百科：覆盖 Windows、macOS、Android、iOS、Linux，深度解析 Clash Verge Rev、Clash Meta、v2rayN、v2rayNG、Shadowrocket 小火箭、Quantumult X、Stash 与 sing-box。';
+
+const clientDirectory = [
+  { name: 'Clash Verge Rev', os: ['Windows', 'macOS', 'Linux'], core: 'Mihomo', href: '/clients/clash-verge-rev/', note: '开源跨平台主力桌面客户端' },
+  { name: 'Clash Meta / Mihomo', os: ['Windows', 'macOS', 'Android', 'Linux'], core: 'Mihomo', href: '/clients/clash-meta/', note: '现代 Clash 协议内核与衍生生态' },
+  { name: 'Clash for Windows', os: ['Windows'], core: 'Historical', href: '/clients/clash-for-windows/', note: '已停止维护的历史客户端及替代方案' },
+  { name: 'v2rayN', os: ['Windows'], core: 'Xray / sing-box', href: '/clients/v2rayn/', note: 'Windows 经典多内核代理管理工具' },
+  { name: 'v2rayNG', os: ['Android'], core: 'Xray', href: '/clients/v2rayng/', note: 'Android 轻量高兼容客户端' },
+  { name: 'Shadowrocket (小火箭)', os: ['iOS'], core: 'Native iOS', href: '/clients/shadowrocket/', note: 'iPhone/iPad 最普及的通用代理工具' },
+  { name: 'Quantumult X', os: ['iOS'], core: 'Native iOS', href: '/clients/quantumult-x/', note: '支持重写、脚本与精细策略组的进阶工具' },
+  { name: 'Stash', os: ['iOS', 'macOS'], core: 'Clash-compatible', href: '/clients/stash/', note: '原生兼容 Clash 配置的苹果生态客户端' },
+  { name: 'sing-box', os: ['Windows', 'macOS', 'Android', 'iOS', 'Linux'], core: 'sing-box', href: '/clients/sing-box/', note: '全平台新一代统一代理内核与官方客户端' },
+];
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: '首页', item: `${SITE.url}/` },
+    { '@type': 'ListItem', position: 2, name: '客户端中心', item: `${SITE.url}/clients/` },
+  ],
+};
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+  <section class="section">
+    <div class="container">
+      <ol class="breadcrumbs">
+        <li><a href="/">首页</a></li>
+        <li aria-current="page">客户端中心</li>
+      </ol>
+      <span class="eyebrow">CLIENT ENCYCLOPEDIA</span>
+      <h1 class="section-title" style="font-size: clamp(1.8rem, 3vw, 2.45rem);">全平台机场客户端中心</h1>
+      <p class="section-desc">
+        按操作系统筛选适合你的代理软件，并区分仍在积极维护的现代客户端与已停止更新的历史版本。
+      </p>
+
+      <div class="os-filter-bar" id="os-filter-bar" data-pagefind-ignore>
+        {['全部', 'Windows', 'macOS', 'Android', 'iOS', 'Linux'].map((os, i) => (
+          <button type="button" class={`os-tab ${i === 0 ? 'is-active' : ''}`} data-os={os === '全部' ? '' : os}>
+            {os}
+          </button>
+        ))}
+      </div>
+
+      <div class="grid-3" id="client-dir-grid">
+        {clientDirectory.map((c) => (
+          <a href={c.href} class="card card-interactive client-dir-card" data-os={c.os.join('|')}>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+              <span class="badge badge-teal">{c.core}</span>
+              <span style="color: var(--accent-orange); font-weight: 700;">→</span>
+            </div>
+            <h2 style="margin: 0 0 0.45rem; font-size: 1.12rem; color: var(--ink-primary);">{c.name}</h2>
+            <p style="margin: 0 0 0.85rem; font-size: 0.88rem; color: var(--ink-muted);">{c.note}</p>
+            <div style="display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: auto;">
+              {c.os.map((o) => <span class="badge">{o}</span>)}
+            </div>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <span class="eyebrow">PLATFORM GUIDES</span>
+          <h2 class="section-title">各平台与客户端深度指南</h2>
+        </div>
+        <a href="/guides/" class="btn btn-ghost">查看订阅配置教程 →</a>
+      </div>
+
+      <div class="grid-3">
+        {clientArticles.map((a) => (
+          <ArticleCard
+            permalink={a.data.permalink}
+            title={a.data.title}
+            description={a.data.description}
+            category={a.data.category}
+            updatedAt={a.data.updatedAt}
+            readingMinutes={estimateReadingMinutes(a.body)}
+          />
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <script is:inline>
+    (() => {
+      const tabs = document.querySelectorAll('.os-tab');
+      const cards = document.querySelectorAll('.client-dir-card');
+      if (!tabs.length || !cards.length) return;
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          tabs.forEach((t) => t.classList.remove('is-active'));
+          tab.classList.add('is-active');
+          const target = tab.getAttribute('data-os') || '';
+          cards.forEach((card) => {
+            const list = (card.getAttribute('data-os') || '').split('|');
+            card.style.display = !target || list.includes(target) ? '' : 'none';
+          });
+        });
+      });
+    })();
+  </script>
+</BaseLayout>
+
+<style>
+  .os-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+    margin: 1.5rem 0;
+  }
+
+  .os-tab {
+    padding: 0.5rem 1rem;
+    border-radius: 999px;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-card);
+    color: var(--ink-primary);
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .os-tab.is-active,
+  .os-tab:hover {
+    background: var(--accent-teal);
+    border-color: var(--accent-teal);
+    color: #FFFFFF;
+  }
+
+  .client-dir-card {
+    display: flex;
+    flex-direction: column;
+  }
+</style>

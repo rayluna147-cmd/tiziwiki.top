@@ -1,0 +1,391 @@
+---
+const routes = [
+  {
+    code: 'RT-01',
+    name: '中转线路',
+    en: 'TRANSIT RELAY',
+    href: '/routes/transit/',
+    hops: ['本地设备', '国内中转入口', '加密隧道转发', '海外落地节点'],
+    latency: 78,
+    stability: 84,
+    cost: 68,
+    isp: '电信 / 联通 / 移动通用，显著缓解晚高峰公网直连丢包。',
+    summary: '通过国内合规入口服务器中继转发，降低公网直连波动，是当前性价比与稳定性最均衡的主流中端机场架构。',
+  },
+  {
+    code: 'RT-02',
+    name: 'BGP线路',
+    en: 'MULTI-LINE BGP',
+    href: '/routes/bgp/',
+    hops: ['本地三网宽带', '多线 BGP 入口', '动态路由择优', '海外目标落地'],
+    latency: 84,
+    stability: 88,
+    cost: 60,
+    isp: '电信 / 联通 / 移动三网智能接入，跨网切换顺滑。',
+    summary: '入口机房同时接入三大运营商 BGP 路由，按实时链路质量自动择优转发，适合多网络环境或家庭多宽带用户。',
+  },
+  {
+    code: 'RT-03',
+    name: '直连线路',
+    en: 'DIRECT ROUTE',
+    href: '/routes/direct/',
+    hops: ['本地宽带', '运营商国际出口', '公网跨境传输', '海外节点'],
+    latency: 55,
+    stability: 58,
+    cost: 92,
+    isp: '高度依赖本地运营商与时段，联通/移动部分方向性价比较高。',
+    summary: '无国内中转服务器成本，单 GB 价格低廉，适合轻度备用或搭配 CN2 GIA / CMIN2 优化回程线路使用。',
+  },
+  {
+    code: 'RT-04',
+    name: 'IPLC专线',
+    en: 'PRIVATE LEASED CIRCUIT',
+    href: '/routes/iplc-iepl/',
+    hops: ['本地设备', '国内专线入口', 'IPLC 物理点对点', '海外落地节点'],
+    latency: 96,
+    stability: 95,
+    cost: 36,
+    isp: '三网低延迟稳定，不经过公网国际拥塞出口。',
+    summary: '国际私有出租电路，点对点物理独享或高规格通道，延迟极低、晚高峰抖动极小，常见于高端商务与实时交互套餐。',
+  },
+  {
+    code: 'RT-05',
+    name: 'IEPL专线',
+    en: 'ETHERNET PRIVATE LINE',
+    href: '/routes/iplc-iepl/#iepl',
+    hops: ['本地设备', '国内以太网入口', 'IEPL 内网专线', '海外落地节点'],
+    latency: 95,
+    stability: 96,
+    cost: 42,
+    isp: '深港/沪日等高频跨境方向表现突出，三网高度一致。',
+    summary: '基于以太网封装的跨境内网专线，兼具低延迟、弹性扩容与极高晚高峰稳定性，是高端机场的核心旗舰线路。',
+  },
+];
+---
+
+<div class="route-inspector" id="route-inspector">
+  <!-- Left Selector List -->
+  <div class="ri-tabs" role="tablist" aria-label="网络线路类型切换">
+    {routes.map((r, i) => (
+      <button
+        type="button"
+        role="tab"
+        aria-selected={i === 0 ? 'true' : 'false'}
+        class={`ri-tab ${i === 0 ? 'is-active' : ''}`}
+        data-ridx={i}
+      >
+        <span class="ri-code">{r.code}</span>
+        <span class="ri-name">{r.name}</span>
+        <span class="ri-en">{r.en}</span>
+      </button>
+    ))}
+  </div>
+
+  <!-- Right Live Topology & Telemetry Panel -->
+  <div class="ri-panel">
+    <div class="ri-panel-head">
+      <div>
+        <span class="badge badge-teal" id="ri-code-badge">{routes[0].code} · {routes[0].en}</span>
+        <h3 id="ri-title">{routes[0].name}</h3>
+      </div>
+      <a href={routes[0].href} class="btn btn-primary" id="ri-cta">进入{routes[0].name}专题 →</a>
+    </div>
+
+    <!-- Animated Hop Chain -->
+    <div class="hop-chain" id="ri-hops" aria-label="数据包转发跳数示意">
+      {routes[0].hops.map((hop, idx) => (
+        <>
+          <div class="hop-node">
+            <span class="hop-step">0{idx + 1}</span>
+            <span class="hop-label">{hop}</span>
+          </div>
+          {idx < routes[0].hops.length - 1 && (
+            <div class="hop-wire" aria-hidden="true">
+              <span class="hop-pulse"></span>
+            </div>
+          )}
+        </>
+      ))}
+    </div>
+
+    <p class="ri-summary" id="ri-summary">{routes[0].summary}</p>
+    <p class="ri-isp"><strong>三网适配特征：</strong><span id="ri-isp">{routes[0].isp}</span></p>
+
+    <!-- Visual Engineering Meters -->
+    <div class="ri-meters">
+      <div class="meter-row">
+        <span>延迟表现指数</span>
+        <div class="meter-track"><div class="meter-fill" id="m-lat" style={`width: ${routes[0].latency}%`}></div></div>
+      </div>
+      <div class="meter-row">
+        <span>晚高峰稳定性</span>
+        <div class="meter-track"><div class="meter-fill meter-teal" id="m-stab" style={`width: ${routes[0].stability}%`}></div></div>
+      </div>
+      <div class="meter-row">
+        <span>单 GB 性价比</span>
+        <div class="meter-track"><div class="meter-fill meter-orange" id="m-cost" style={`width: ${routes[0].cost}%`}></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script is:inline define:vars={{ routes }}>
+  (() => {
+    const tabs = document.querySelectorAll('.ri-tab');
+    const codeBadge = document.getElementById('ri-code-badge');
+    const titleEl = document.getElementById('ri-title');
+    const ctaEl = document.getElementById('ri-cta');
+    const hopsEl = document.getElementById('ri-hops');
+    const summaryEl = document.getElementById('ri-summary');
+    const ispEl = document.getElementById('ri-isp');
+    const mLat = document.getElementById('m-lat');
+    const mStab = document.getElementById('m-stab');
+    const mCost = document.getElementById('m-cost');
+
+    tabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const idx = Number(tab.getAttribute('data-ridx') || 0);
+        const r = routes[idx];
+        if (!r) return;
+        tabs.forEach((t) => {
+          t.classList.remove('is-active');
+          t.setAttribute('aria-selected', 'false');
+        });
+        tab.classList.add('is-active');
+        tab.setAttribute('aria-selected', 'true');
+
+        if (codeBadge) codeBadge.textContent = `${r.code} · ${r.en}`;
+        if (titleEl) titleEl.textContent = r.name;
+        if (ctaEl) {
+          ctaEl.textContent = `进入${r.name}专题 →`;
+          ctaEl.setAttribute('href', r.href);
+        }
+        if (summaryEl) summaryEl.textContent = r.summary;
+        if (ispEl) ispEl.textContent = r.isp;
+        if (mLat) mLat.style.width = `${r.latency}%`;
+        if (mStab) mStab.style.width = `${r.stability}%`;
+        if (mCost) mCost.style.width = `${r.cost}%`;
+
+        if (hopsEl) {
+          hopsEl.innerHTML = r.hops
+            .map(
+              (h, i) =>
+                `<div class="hop-node"><span class="hop-step">0${i + 1}</span><span class="hop-label">${h}</span></div>` +
+                (i < r.hops.length - 1
+                  ? `<div class="hop-wire" aria-hidden="true"><span class="hop-pulse"></span></div>`
+                  : '')
+            )
+            .join('');
+        }
+      });
+    });
+  })();
+</script>
+
+<style>
+  .route-inspector {
+    display: grid;
+    grid-template-columns: 1fr;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    background: var(--bg-card-solid);
+  }
+
+  @media (min-width: 900px) {
+    .route-inspector {
+      grid-template-columns: 280px 1fr;
+    }
+  }
+
+  .ri-tabs {
+    display: flex;
+    flex-direction: row;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--border-subtle);
+    background: var(--bg-surface);
+  }
+
+  @media (min-width: 900px) {
+    .ri-tabs {
+      flex-direction: column;
+      border-bottom: none;
+      border-right: 1px solid var(--border-subtle);
+    }
+  }
+
+  .ri-tab {
+    flex: 1 0 auto;
+    text-align: left;
+    padding: 1rem 1.15rem;
+    border: none;
+    border-bottom: 1px solid var(--border-subtle);
+    background: transparent;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    color: var(--ink-primary);
+    transition: background-color 0.16s ease, border-left-color 0.16s ease;
+    border-left: 3px solid transparent;
+  }
+
+  .ri-tab:last-child {
+    border-bottom: none;
+  }
+
+  .ri-tab:hover {
+    background: rgba(250, 249, 245, 0.7);
+  }
+
+  .ri-tab.is-active {
+    background: var(--bg-card-solid);
+    border-left-color: var(--accent-orange);
+  }
+
+  .ri-code {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: var(--accent-teal);
+  }
+
+  .ri-name {
+    font-size: 0.98rem;
+    font-weight: 800;
+  }
+
+  .ri-en {
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    color: var(--ink-muted);
+  }
+
+  .ri-panel {
+    padding: 1.5rem 1.65rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+
+  .ri-panel-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .ri-panel-head h3 {
+    margin: 0.45rem 0 0;
+    font-size: 1.45rem;
+    font-weight: 800;
+  }
+
+  .hop-chain {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 1.15rem 1rem;
+    background: var(--surface-dark);
+    border-radius: var(--radius-md);
+    color: #F4F2EC;
+  }
+
+  .hop-chain :global(.hop-node) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.48rem 0.75rem;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(140, 211, 209, 0.35);
+    border-radius: var(--radius-sm);
+    font-size: 0.84rem;
+    font-weight: 600;
+  }
+
+  .hop-chain :global(.hop-step) {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: #D97745;
+    font-weight: 800;
+  }
+
+  .hop-chain :global(.hop-wire) {
+    flex: 1 1 26px;
+    min-width: 22px;
+    height: 2px;
+    background: rgba(140, 211, 209, 0.3);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hop-chain :global(.hop-pulse) {
+    position: absolute;
+    top: 0;
+    left: -40%;
+    width: 40%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, #D97745, #F4F2EC);
+    animation: wireFlow 1.8s linear infinite;
+  }
+
+  @keyframes wireFlow {
+    from { left: -40%; }
+    to { left: 100%; }
+  }
+
+  .ri-summary {
+    margin: 0;
+    font-size: 0.96rem;
+    color: var(--ink-primary);
+    line-height: 1.72;
+  }
+
+  .ri-isp {
+    margin: 0;
+    font-size: 0.88rem;
+    color: var(--ink-muted);
+    padding: 0.65rem 0.85rem;
+    background: var(--bg-main);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+  }
+
+  .ri-meters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 1rem;
+  }
+
+  .meter-row span {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--ink-muted);
+    margin-bottom: 0.35rem;
+  }
+
+  .meter-track {
+    height: 7px;
+    border-radius: 999px;
+    background: var(--bg-surface);
+    overflow: hidden;
+  }
+
+  .meter-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--surface-dark);
+    transition: width 0.35s ease;
+  }
+
+  .meter-teal {
+    background: var(--accent-teal);
+  }
+
+  .meter-orange {
+    background: var(--accent-orange);
+  }
+</style>

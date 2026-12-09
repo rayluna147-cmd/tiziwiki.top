@@ -1,0 +1,104 @@
+---
+import BaseLayout from '@layouts/BaseLayout.astro';
+import ArticleCard from '@components/ArticleCard.astro';
+import { getArticlesByCategory, estimateReadingMinutes } from '@utils/articles';
+import { SITE } from '@data/site';
+
+const ipArticles = await getArticlesByCategory('ip');
+const title = 'IP类型知识中心｜原生IP、住宅IP、家宽IP与机房IP区别 - 梯子星球';
+const description =
+  '深入解析原生IP、住宅IP、家宽IP与数据中心机房IP的技术定义、ASN属性、归属地识别方法及流媒体/AI工具风控差异，避免被夸大宣传误导。';
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: '首页', item: `${SITE.url}/` },
+    { '@type': 'ListItem', position: 2, name: 'IP知识中心', item: `${SITE.url}/ip/` },
+  ],
+};
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+  <section class="section">
+    <div class="container">
+      <ol class="breadcrumbs">
+        <li><a href="/">首页</a></li>
+        <li aria-current="page">IP知识中心</li>
+      </ol>
+      <span class="eyebrow">IP CLASSIFICATION ATLAS</span>
+      <h1 class="section-title" style="font-size: clamp(1.8rem, 3vw, 2.45rem);">IP类型知识中心</h1>
+      <p class="section-desc">
+        不同出口 IP 在 ASN 注册属性、带宽成本与目标站点风控评分上存在本质差异。梯子星球严格区分原生 IP、住宅 IP、家宽 IP 与普通机房 IP，绝不将机房 IP 混淆为住宅 IP。
+      </p>
+
+      <div class="data-table-wrap" style="margin-top: 2rem;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>IP 类型</th>
+              <th>ASN / 分配机构特征</th>
+              <th>带宽与成本</th>
+              <th>典型适用场景</th>
+              <th>专题入口</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>原生IP (Native)</strong></td>
+              <td>WHOIS 国家代码与机房物理落地一致</td>
+              <td>中等</td>
+              <td>区域内容访问、减少定位偏移</td>
+              <td><a href="/ip/native/">原生IP详解 →</a></td>
+            </tr>
+            <tr>
+              <td><strong>住宅IP (Residential)</strong></td>
+              <td>ISP 民用宽带属性，风控分较低</td>
+              <td>较高</td>
+              <td>对风控敏感的账号操作与验证</td>
+              <td><a href="/ip/residential/">住宅IP详解 →</a></td>
+            </tr>
+            <tr>
+              <td><strong>家宽IP (Home Broadband)</strong></td>
+              <td>真实家庭宽带物理接入</td>
+              <td>高且上行受限</td>
+              <td>特定地域本地化业务与严格风控</td>
+              <td><a href="/ip/home-broadband/">家宽IP详解 →</a></td>
+            </tr>
+            <tr>
+              <td><strong>数据中心IP (Datacenter)</strong></td>
+              <td>云厂商 / IDC Hosting ASN</td>
+              <td>低且带宽充裕</td>
+              <td>常规高速浏览、下载、开发同步</td>
+              <td><a href="/ip/datacenter/">机房IP详解 →</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <span class="eyebrow">IP DEEP DIVES</span>
+          <h2 class="section-title">IP 深度专题文章</h2>
+        </div>
+        <a href="/ip/comparison/" class="btn btn-primary">四类 IP 全面对比 →</a>
+      </div>
+
+      <div class="grid-3">
+        {ipArticles.map((a) => (
+          <ArticleCard
+            permalink={a.data.permalink}
+            title={a.data.title}
+            description={a.data.description}
+            category={a.data.category}
+            updatedAt={a.data.updatedAt}
+            readingMinutes={estimateReadingMinutes(a.body)}
+          />
+        ))}
+      </div>
+    </div>
+  </section>
+</BaseLayout>

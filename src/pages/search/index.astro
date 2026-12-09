@@ -1,0 +1,94 @@
+---
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { HOT_SEARCH_SHORTCUTS } from '@data/keywords';
+import { SITE } from '@data/site';
+
+const title = '全站搜索｜检索机场推荐、线路、IP、客户端与教程 - 梯子星球';
+const description =
+  '使用梯子星球 Pagefind 静态全文搜索引擎，快速检索 2026机场推荐、中转/BGP/专线线路、原生/住宅IP、Clash、小火箭与故障排查教程。';
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: '首页', item: `${SITE.url}/` },
+    { '@type': 'ListItem', position: 2, name: '全站搜索', item: `${SITE.url}/search/` },
+  ],
+};
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+  <section class="section" data-pagefind-ignore>
+    <div class="container">
+      <ol class="breadcrumbs">
+        <li><a href="/">首页</a></li>
+        <li aria-current="page">全站搜索</li>
+      </ol>
+      <span class="eyebrow">PAGEFIND FULL-TEXT SEARCH</span>
+      <h1 class="section-title" style="font-size: clamp(1.8rem, 3vw, 2.45rem);">全站关键词搜索</h1>
+      <p class="section-desc">
+        基于 Pagefind 本地静态索引，支持中文分词实时检索全站文章、客户端百科、协议详解与故障排查方案。
+      </p>
+
+      <div class="search-box-card card" style="margin-top: 1.5rem;">
+        <link href="/pagefind/pagefind-ui.css" rel="stylesheet" />
+        <div id="pagefind-search"></div>
+        <p id="pagefind-fallback" class="section-desc" style="display:none; margin-top: 1rem;">
+          本地开发模式（<code>npm run dev</code>）下尚未生成 Pagefind 索引；执行 <code>npm run build && npm run preview</code> 即可体验完整全文检索，或点击下方热门专题直达。
+        </p>
+      </div>
+
+      <div style="margin-top: 2rem;">
+        <p class="eyebrow" style="margin-bottom: 0.75rem;">POPULAR QUERIES</p>
+        <div style="display: flex; flex-wrap: wrap; gap: 0.6rem;">
+          {HOT_SEARCH_SHORTCUTS.map((item) => (
+            <a href={item.href} class="badge badge-teal" style="padding: 0.45rem 0.85rem; font-size: 0.88rem;">
+              {item.label}
+            </a>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script is:inline>
+    window.addEventListener('DOMContentLoaded', () => {
+      const script = document.createElement('script');
+      script.src = '/pagefind/pagefind-ui.js';
+      script.onload = () => {
+        if (window.PagefindUI) {
+          const ui = new window.PagefindUI({
+            element: '#pagefind-search',
+            showSubResults: true,
+            showImages: false,
+            translations: {
+              placeholder: '输入关键词，例如：中转机场、Clash Verge Rev、小火箭、原生IP、DNS...',
+              zero_results: '未找到与 [SEARCH_TERM] 相关的页面，可尝试更简短的关键词。',
+              many_results: '共找到 [COUNT] 条与 [SEARCH_TERM] 相关的结果',
+              one_result: '找到 1 条与 [SEARCH_TERM] 相关的结果',
+              load_more: '加载更多结果',
+            },
+          });
+          const q = new URLSearchParams(window.location.search).get('q');
+          if (q) ui.triggerSearch(q);
+        }
+      };
+      script.onerror = () => {
+        const fb = document.getElementById('pagefind-fallback');
+        if (fb) fb.style.display = 'block';
+      };
+      document.head.appendChild(script);
+    });
+  </script>
+</BaseLayout>
+
+<style>
+  .search-box-card {
+    --pagefind-ui-scale: 1;
+    --pagefind-ui-primary: #1D6867;
+    --pagefind-ui-text: #17222C;
+    --pagefind-ui-background: #FAF9F5;
+    --pagefind-ui-border: #D8D7D0;
+    --pagefind-ui-tag: #F4F2EC;
+    --pagefind-ui-border-radius: 8px;
+  }
+</style>

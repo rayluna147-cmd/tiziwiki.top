@@ -1,0 +1,48 @@
+---
+import BaseLayout from '@layouts/BaseLayout.astro';
+import ArticleCard from '@components/ArticleCard.astro';
+import { getArticlesByCategory, estimateReadingMinutes } from '@utils/articles';
+import { SITE } from '@data/site';
+
+const protoArticles = await getArticlesByCategory('protocols');
+const title = '代理协议百科｜SS、SSR、V2Ray、Trojan、VLESS与sing-box详解 - 梯子星球';
+const description =
+  '系统整理 Shadowsocks (SS)、ShadowsocksR (SSR)、V2Ray (VMess)、Trojan、VLESS 与 sing-box 协议原理、加密特征及客户端兼容性。';
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: '首页', item: `${SITE.url}/` },
+    { '@type': 'ListItem', position: 2, name: '代理协议', item: `${SITE.url}/protocols/` },
+  ],
+};
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+  <section class="section">
+    <div class="container">
+      <ol class="breadcrumbs">
+        <li><a href="/">首页</a></li>
+        <li aria-current="page">代理协议</li>
+      </ol>
+      <span class="eyebrow">PROTOCOL ENCYCLOPEDIA</span>
+      <h1 class="section-title" style="font-size: clamp(1.8rem, 3vw, 2.45rem);">代理协议百科全书</h1>
+      <p class="section-desc">
+        不同代理协议在握手特征、加密开销、抗丢包能力与客户端生态支持度上各有侧重。
+      </p>
+
+      <div class="grid-3" style="margin-top: 2rem;">
+        {protoArticles.map((a) => (
+          <ArticleCard
+            permalink={a.data.permalink}
+            title={a.data.title}
+            description={a.data.description}
+            category={a.data.category}
+            updatedAt={a.data.updatedAt}
+            readingMinutes={estimateReadingMinutes(a.body)}
+          />
+        ))}
+      </div>
+    </div>
+  </section>
+</BaseLayout>

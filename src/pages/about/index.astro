@@ -1,0 +1,49 @@
+---
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { SITE } from '@data/site';
+
+const title = '关于梯子星球 TIZI PLANET｜中文机场推荐与网络技术专业媒体 - 梯子星球';
+const description =
+  '了解梯子星球（TIZI PLANET）的品牌定位、内容范围与长期建设目标：专注中文机场推荐、网络线路研究、IP类型知识、全平台客户端百科与网络技术文档。';
+---
+
+<BaseLayout title={title} description={description}>
+  <section class="section">
+    <div class="container" style="max-width: 860px;">
+      <ol class="breadcrumbs">
+        <li><a href="/">首页</a></li>
+        <li aria-current="page">关于我们</li>
+      </ol>
+      <span class="eyebrow">ABOUT TIZI PLANET</span>
+      <h1 class="section-title" style="font-size: clamp(1.85rem, 3vw, 2.5rem);">关于梯子星球 TIZI PLANET</h1>
+      <p class="section-desc" style="margin-bottom: 2rem;">
+        探索网络世界，找到更好的连接方式。EXPLORE NETWORKS. FIND BETTER CONNECTIONS.
+      </p>
+
+      <div class="prose">
+        <h2>品牌定位</h2>
+        <p>
+          <strong>梯子星球（TIZI PLANET，域名 tiziwiki.top）</strong>是一家面向中文读者的独立网络技术与跨境连接知识媒体。我们围绕机场推荐、梯子选购、网络线路研究、IP 类型辨析、多平台客户端百科与代理协议技术，建设结构严谨、长期可检索的数字知识档案馆。
+        </p>
+
+        <h2>我们覆盖的核心内容领域</h2>
+        <ul>
+          <li><strong>机场推荐与选型方法</strong>：从 2026 机场推荐、梯子推荐、横向评估标准到月付/年付/流量包计费解析，帮助读者以工程视角而不是口号式榜单做出选择。</li>
+          <li><strong>可扩展机场品牌档案库</strong>：采用标准化数据结构维护机场品牌简介、套餐、线路、协议与客户端兼容性，支持随着行业变化持续新增与核验。</li>
+          <li><strong>网络线路与 IP 知识中心</strong>：系统讲解国内中转、多线 BGP、直连与 IPLC/IEPL 跨境专线的底层拓扑，严格区分原生 IP、住宅 IP、家宽 IP 与数据中心机房 IP。</li>
+          <li><strong>全平台客户端与协议百科</strong>：覆盖 Windows、macOS、Android、iOS 与 Linux 五大操作系统，详解 Clash Verge Rev、Clash Meta（Mihomo）、v2rayN、v2rayNG、Shadowrocket（小火箭）、Quantumult X、Stash 与 sing-box，以及 SS、SSR、V2Ray、Trojan、VLESS 协议原理。</li>
+          <li><strong>实操教程与故障排查</strong>：提供从订阅导入、规则分流、TUN 模式配置到订阅更新失败、DNS 异常与节点超时排查的完整操作手册。</li>
+        </ul>
+
+        <h2>为什么坚持长期主义与内容透明</h2>
+        <p>
+          网络工具与跨境线路行业信息高度碎片化，充斥着过期软件教程、未经核实的测速截图以及混淆概念的营销话术。梯子星球选择采用“数字航图与知识档案”的编辑标准：对仍在活跃维护的客户端与已停更历史软件明确区分；对真实核验信息与品牌官方宣传明确区分；对尚未获取完整核验资料的品牌保持草稿状态，绝不虚构数据。
+        </p>
+
+        <p>
+          如需了解我们维护品牌档案、记录套餐与核验资料的具体细则，请参阅<a href="/editorial-policy/">《梯子星球编辑原则》</a>；如需反馈资料勘误或合作联系，请访问<a href="/contact/">《联系我们》</a>。
+        </p>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

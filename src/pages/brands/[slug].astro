@@ -1,0 +1,233 @@
+---
+import BaseLayout from '@layouts/BaseLayout.astro';
+import {
+  getPublishedBrands,
+  sortPlansByBillingCycle,
+  type AirportBrand,
+} from '@data/airports';
+import { SITE } from '@data/site';
+
+export function getStaticPaths() {
+  const published = getPublishedBrands();
+  return published.map((brand) => ({
+    params: { slug: brand.slug },
+    props: { brand, allBrands: published },
+  }));
+}
+
+interface Props {
+  brand: AirportBrand;
+  allBrands: AirportBrand[];
+}
+
+const { brand, allBrands } = Astro.props;
+const sortedPlans = sortPlansByBillingCycle(brand.plans);
+const title = `${brand.name}测评与套餐档案｜价格、优惠码${brand.promoCode ? `(${brand.promoCode})` : ''}与选型说明 - 梯子星球`;
+const description = `${brand.name}品牌档案（2026综合排名第${brand.rank ?? ''}）：${brand.introduction}`;
+const pageUrl = `${SITE.url}/brands/${brand.slug}/`;
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: '首页', item: `${SITE.url}/` },
+    { '@type': 'ListItem', position: 2, name: '品牌档案', item: `${SITE.url}/brands/` },
+    { '@type': 'ListItem', position: 3, name: brand.name, item: pageUrl },
+  ],
+};
+---
+
+<BaseLayout title={title} description={description} canonical={pageUrl} jsonLd={jsonLd}>
+  <section class="section">
+    <div class="container">
+      <ol class="breadcrumbs">
+        <li><a href="/">首页</a></li>
+        <li><a href="/brands/">品牌档案</a></li>
+        <li aria-current="page">{brand.name}</li>
+      </ol>
+
+      <div class="brand-header card">
+        <div style="flex: 1 1 480px;">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:0.65rem; margin-bottom:0.65rem;">
+            {brand.rank && <span class="badge badge-orange">2026 综合排名 NO.0{brand.rank}</span>}
+            <span class="eyebrow">AIRPORT BRAND PROFILE</span>
+          </div>
+          <h1 style="margin: 0 0 0.7rem; font-size: clamp(1.8rem, 3vw, 2.45rem);">{brand.name}</h1>
+          <p class="section-desc" style="margin-bottom: 0.9rem;">{brand.introduction}</p>
+          {brand.highlightNote && (
+            <p class="brand-hl-banner">{brand.highlightNote}</p>
+          )}
+          {brand.lastVerified && (
+            <p style="font-family: var(--font-mono); font-size: 0.78rem; color: var(--ink-muted); margin: 0.85rem 0 0;">
+              最近核验日期：{brand.lastVerified} · 标价均为打折前原价
+            </p>
+          )}
+        </div>
+
+        <div class="brand-cta-box">
+          {brand.promoCode && (
+            <div class="promo-panel">
+              <span class="promo-k">专属优惠码</span>
+              <div class="promo-v-row">
+                <code id="detail-promo-code">{brand.promoCode}</code>
+                <button type="button" class="btn btn-ghost" id="detail-copy-btn" data-code={brand.promoCode} style="padding:0.35rem 0.7rem; font-size:0.8rem;">
+                  一键复制
+                </button>
+              </div>
+            </div>
+          )}
+          {brand.officialUrl && (
+            <a href={brand.officialUrl} target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="width:100%;">
+              前往 {brand.name} 官网注册 →
+            </a>
+          )}
+          <a href="/airport-ranking/" class="btn btn-ghost" style="width:100%;">
+            查看 2026 六家完整排名原因
+          </a>
+        </div>
+      </div>
+
+      <!-- 排名原因说明 -->
+      <div class="card" style="margin-top: 1.5rem; border-left: 4px solid var(--accent-teal);">
+        <span class="eyebrow">RANKING RATIONALE</span>
+        <h2 style="margin: 0.45rem 0 0.65rem; font-size: 1.25rem;">为什么 {brand.name} 排在第 {brand.rank} 位？</h2>
+        <p style="margin: 0; font-size: 0.96rem; line-height: 1.8; color: var(--ink-primary);">{brand.rankingReason}</p>
+      </div>
+
+      <!-- 套餐价格表 -->
+      <h2 style="margin: 2.25rem 0 1rem;">{brand.name} 套餐价格一览（打折前 · 月付 → 年付 → 一次性）</h2>
+      <div class="data-table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>套餐名称</th>
+              <th>计费周期</th>
+              <th>打折前标价</th>
+              <th>流量额度</th>
+              <th>说明</th>
+            </tr>
+          </thead>
+          <tbody>
+            {sortedPlans.map((p) => (
+              <tr style={p.highlight ? 'background: rgba(217,119,69,0.1); font-weight: 700;' : ''}>
+                <td><strong>{p.name}</strong> {p.highlight && <span class="badge badge-orange" style="margin-left:0.35rem;">推荐档</span>}</td>
+                <td>{p.billingCycle}</td>
+                <td>{p.currency ?? '¥'}{p.price}</td>
+                <td>{p.traffic}</td>
+                <td>{p.description ?? '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 技术与兼容信息 -->
+      <div class="grid-2" style="margin-top: 2rem;">
+        <div class="card">
+          <h3 style="margin-top:0;">线路架构与地区覆盖</h3>
+          <p><strong>线路类型：</strong>{brand.routeTypes.join(' / ')}</p>
+          <p style="margin-bottom:0;"><strong>常见节点地区：</strong>{brand.regions.join('、')}</p>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0;">协议与客户端兼容</h3>
+          <p><strong>支持协议：</strong>{brand.protocols.join(' / ')}</p>
+          <p style="margin-bottom:0;"><strong>适用客户端：</strong>{brand.supportedClients.join('、')}</p>
+        </div>
+      </div>
+
+      <!-- 其他品牌横向切换 -->
+      <div style="margin-top: 2.5rem;">
+        <h2 style="margin: 0 0 1rem; font-size: 1.2rem;">横向对比其他已收录品牌</h2>
+        <div class="grid-3">
+          {allBrands
+            .filter((b) => b.slug !== brand.slug)
+            .map((other) => (
+              <a href={`/brands/${other.slug}/`} class="card card-interactive" style="color:var(--ink-primary);">
+                <span class="badge badge-teal">NO.0{other.rank}</span>
+                <h3 style="margin:0.45rem 0 0.3rem; font-size:1.05rem;">{other.name}</h3>
+                <p style="margin:0; font-size:0.84rem; color:var(--ink-muted);">{other.highlightNote}</p>
+              </a>
+            ))}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script is:inline>
+    (() => {
+      const btn = document.getElementById('detail-copy-btn');
+      if (!btn) return;
+      btn.addEventListener('click', async () => {
+        const code = btn.getAttribute('data-code') || '';
+        try {
+          await navigator.clipboard.writeText(code);
+          btn.textContent = '已复制 ✓';
+          setTimeout(() => { btn.textContent = '一键复制'; }, 1800);
+        } catch {
+          btn.textContent = code;
+        }
+      });
+    })();
+  </script>
+</BaseLayout>
+
+<style>
+  .brand-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1.75rem;
+  }
+
+  .brand-hl-banner {
+    margin: 0;
+    padding: 0.65rem 0.9rem;
+    background: var(--accent-teal-soft);
+    border-left: 3px solid var(--accent-teal);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--accent-teal-dark);
+  }
+
+  .brand-cta-box {
+    flex: 0 1 280px;
+    width: 100%;
+    display: grid;
+    gap: 0.75rem;
+    padding: 1.15rem;
+    background: var(--bg-main);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+  }
+
+  .promo-panel {
+    padding: 0.65rem 0.8rem;
+    background: var(--accent-orange-soft);
+    border: 1px dashed var(--accent-orange);
+    border-radius: var(--radius-sm);
+  }
+
+  .promo-k {
+    display: block;
+    font-size: 0.74rem;
+    color: #8F421A;
+    font-weight: 700;
+    margin-bottom: 0.3rem;
+  }
+
+  .promo-v-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .promo-v-row code {
+    font-family: var(--font-mono);
+    font-size: 1.08rem;
+    font-weight: 800;
+    color: var(--ink-primary);
+  }
+</style>

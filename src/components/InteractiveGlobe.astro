@@ -1,0 +1,663 @@
+---
+// Real-time 3D Interactive Rotating Earth Globe (HTML5 Canvas, zero external bloat)
+---
+
+<div class="globe-instrument" id="globe-instrument">
+  <div class="globe-hud-top">
+    <div class="hud-status">
+      <span class="live-dot" aria-hidden="true"></span>
+      <span>LIVE 3D ATLAS · 可拖拽旋转地球</span>
+    </div>
+    <div class="hud-coords" id="globe-coords">ROT 114.1°E · 22.5°N</div>
+  </div>
+
+  <div class="globe-stage">
+    <canvas
+      id="tizi-earth-canvas"
+      class="earth-canvas"
+      aria-label="梯子星球 3D 动态全球网络节点航图地球，支持鼠标拖拽旋转与节点交互"
+    ></canvas>
+
+    <!-- Floating interactive node tooltip -->
+    <div class="node-tooltip" id="globe-tooltip" hidden>
+      <div class="tooltip-head">
+        <span class="tooltip-code" id="tt-code">HKG</span>
+        <span class="tooltip-tag" id="tt-tag">IEPL · 原生</span>
+      </div>
+      <div class="tooltip-name" id="tt-name">香港枢纽节点</div>
+      <div class="tooltip-desc" id="tt-desc">华南低延迟核心中继与跨境专线落地枢纽</div>
+    </div>
+  </div>
+
+  <div class="globe-controls" role="group" aria-label="航线图层筛选">
+    <button type="button" class="layer-btn is-active" data-layer="all">全部航线</button>
+    <button type="button" class="layer-btn" data-layer="iepl">IEPL 专线</button>
+    <button type="button" class="layer-btn" data-layer="bgp">BGP 多线</button>
+    <button type="button" class="layer-btn" data-layer="transit">中转链路</button>
+    <button type="button" class="layer-btn" data-layer="direct">直连出海</button>
+  </div>
+
+  <div class="globe-hud-foot">
+    <span>点击或悬停橙/青色节点查看航线说明</span>
+    <a href="/routes/comparison/" class="hud-link">线路拓扑对比 →</a>
+  </div>
+</div>
+
+<script is:inline>
+  (() => {
+    const canvas = document.getElementById('tizi-earth-canvas');
+    const coordsEl = document.getElementById('globe-coords');
+    const tooltip = document.getElementById('globe-tooltip');
+    const ttCode = document.getElementById('tt-code');
+    const ttTag = document.getElementById('tt-tag');
+    const ttName = document.getElementById('tt-name');
+    const ttDesc = document.getElementById('tt-desc');
+    const layerBtns = document.querySelectorAll('.layer-btn');
+    if (!canvas) return;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const DEG = Math.PI / 180;
+
+    // Stylized continental landmass bounding ellipses (lat, lon, rLat, rLon) to generate crisp dot-matrix Earth
+    const landPolys = [
+      // East & SE Asia
+      [35, 108, 16, 22], [24, 114, 9, 10], [45, 125, 10, 14], [36, 138, 6, 5], [14, 103, 9, 8], [1, 112, 7, 12],
+      // South & Central Asia / Russia
+      [22, 79, 12, 10], [56, 86, 12, 42], [44, 66, 10, 18], [26, 48, 9, 11],
+      // Europe
+      [50, 12, 10, 16], [55, 28, 9, 14], [42, 4, 5, 10], [62, 16, 7, 8],
+      // Africa
+      [14, 18, 16, 20], [-8, 24, 16, 12], [-24, 24, 9, 8],
+      // Australia
+      [-25, 134, 10, 16], [-41, 173, 4, 4],
+      // North America
+      [44, -100, 15, 26], [60, -112, 10, 22], [24, -102, 8, 9], [66, -152, 6, 12],
+      // South America
+      [-8, -60, 16, 14], [-32, -64, 14, 8],
+    ];
+
+    function isLand(lat, lon) {
+      for (let i = 0; i < landPolys.length; i++) {
+        const [clat, clon, rlat, rlon] = landPolys[i];
+        const dlat = (lat - clat) / rlat;
+        let dlon = lon - clon;
+        if (dlon > 180) dlon -= 360;
+        if (dlon < -180) dlon += 360;
+        dlon /= rlon;
+        if (dlat * dlat + dlon * dlon <= 1) return true;
+      }
+      return false;
+    }
+
+    // Precompute sphere surface dots (Fibonacci-like lat/lon sampling)
+    const landDots = [];
+    for (let lat = -72; lat <= 76; lat += 4.5) {
+      const cosLat = Math.cos(lat * DEG);
+      const stepLon = Math.max(4.5, 4.8 / Math.max(0.25, cosLat));
+      for (let lon = -180; lon < 180; lon += stepLon) {
+        if (isLand(lat, lon)) {
+          const phi = (90 - lat) * DEG;
+          const theta = lon * DEG;
+          landDots.push({
+            x: Math.sin(phi) * Math.cos(theta),
+            y: Math.cos(phi),
+            z: Math.sin(phi) * Math.sin(theta),
+          });
+        }
+      }
+    }
+
+    // Network Atlas Hubs
+    const hubs = [
+      { id: 'SZX', name: '深圳 / 华南入口', tag: 'BGP · 入口', desc: '深港 IEPL 与多线 BGP 跨境中继核心入口', lat: 22.5, lon: 114.1, href: '/routes/bgp/', color: '#D97745' },
+      { id: 'SHA', name: '上海 / 华东入口', tag: 'IPLC · 入口', desc: '沪日 / 沪美跨境专线与多线中转枢纽', lat: 31.2, lon: 121.5, href: '/routes/transit/', color: '#D97745' },
+      { id: 'HKG', name: '香港落地枢纽', tag: 'IEPL · 原生', desc: '极低延迟亚太枢纽，适合日常主力与办公连接', lat: 22.3, lon: 114.2 + 3.2, href: '/routes/iplc-iepl/', color: '#1D6867' },
+      { id: 'TYO', name: '东京落地节点', tag: 'IPLC · 亚太', desc: '东亚高带宽节点，兼顾游戏、流媒体与开发资源', lat: 35.7, lon: 139.7, href: '/ip/native/', color: '#1D6867' },
+      { id: 'SIN', name: '新加坡节点', tag: 'BGP · 东南亚', desc: '东南亚国际海缆交汇点，路由覆盖广', lat: 1.3, lon: 103.8, href: '/routes/bgp/', color: '#1D6867' },
+      { id: 'LAX', name: '洛杉矶节点', tag: '直连 / 住宅', desc: '美西海缆登陆点，跨太平洋主力美区落地', lat: 34.0, lon: -118.2, href: '/ip/residential/', color: '#D97745' },
+      { id: 'FRA', name: '法兰克福节点', tag: '欧洲 · 中转', desc: '欧洲 DE-CIX 交换中心核心互联枢纽', lat: 50.1, lon: 8.7, href: '/routes/comparison/', color: '#1D6867' },
+      { id: 'LON', name: '伦敦节点', tag: '欧洲 · 原生', desc: '跨大西洋与欧洲金融科技互联枢纽', lat: 51.5, lon: -0.1, href: '/ip/native/', color: '#1D6867' },
+    ];
+
+    function latLonToVec(lat, lon) {
+      const phi = (90 - lat) * DEG;
+      const theta = lon * DEG;
+      return {
+        x: Math.sin(phi) * Math.cos(theta),
+        y: Math.cos(phi),
+        z: Math.sin(phi) * Math.sin(theta),
+      };
+    }
+
+    hubs.forEach((h) => {
+      h.vec = latLonToVec(h.lat, h.lon);
+    });
+
+    const hubMap = Object.fromEntries(hubs.map((h) => [h.id, h]));
+
+    const arcs = [
+      { from: 'SZX', to: 'HKG', layer: 'iepl', color: '#D97745', speed: 0.48 },
+      { from: 'SHA', to: 'TYO', layer: 'iepl', color: '#D97745', speed: 0.36 },
+      { from: 'SZX', to: 'SIN', layer: 'bgp', color: '#1D6867', speed: 0.32 },
+      { from: 'HKG', to: 'TYO', layer: 'bgp', color: '#1D6867', speed: 0.35 },
+      { from: 'SHA', to: 'LAX', layer: 'direct', color: '#1D6867', speed: 0.22 },
+      { from: 'TYO', to: 'LAX', layer: 'transit', color: '#D97745', speed: 0.25 },
+      { from: 'SIN', to: 'FRA', layer: 'transit', color: '#1D6867', speed: 0.21 },
+      { from: 'SZX', to: 'FRA', layer: 'bgp', color: '#1D6867', speed: 0.24 },
+      { from: 'FRA', to: 'LON', layer: 'direct', color: '#D97745', speed: 0.42 },
+    ];
+
+    let activeLayer = 'all';
+    layerBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        layerBtns.forEach((b) => b.classList.remove('is-active'));
+        btn.classList.add('is-active');
+        activeLayer = btn.getAttribute('data-layer') || 'all';
+      });
+    });
+
+    // Globe rotation state (start centered around Asia-Pacific ~112E, 20N)
+    let rotY = -112 * DEG - Math.PI / 2;
+    let rotX = 20 * DEG;
+    let velY = prefersReduced ? 0 : 0.0028;
+    let velX = 0;
+    let dragging = false;
+    let lastX = 0;
+    let lastY = 0;
+    let hoveredHub = null;
+    let width = 460;
+    let height = 420;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    function resize() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      width = Math.max(280, Math.floor(rect.width));
+      height = Math.min(440, Math.max(320, Math.floor(width * 0.88)));
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    resize();
+    window.addEventListener('resize', resize);
+
+    function project(v, radius, cx, cy) {
+      // Rotate around Y
+      const cosY = Math.cos(rotY);
+      const sinY = Math.sin(rotY);
+      const x1 = v.x * cosY - v.z * sinY;
+      const z1 = v.x * sinY + v.z * cosY;
+      // Rotate around X
+      const cosX = Math.cos(rotX);
+      const sinX = Math.sin(rotX);
+      const y2 = v.y * cosX - z1 * sinX;
+      const z2 = v.y * sinX + z1 * cosX;
+      return {
+        x: cx + x1 * radius,
+        y: cy - y2 * radius,
+        z: z2,
+      };
+    }
+
+    function slerpPoint(a, b, t, lift) {
+      const dot = Math.max(-1, Math.min(1, a.x * b.x + a.y * b.y + a.z * b.z));
+      const omega = Math.acos(dot);
+      let x, y, z;
+      if (omega < 0.001) {
+        x = a.x; y = a.y; z = a.z;
+      } else {
+        const sinO = Math.sin(omega);
+        const s0 = Math.sin((1 - t) * omega) / sinO;
+        const s1 = Math.sin(t * omega) / sinO;
+        x = s0 * a.x + s1 * b.x;
+        y = s0 * a.y + s1 * b.y;
+        z = s0 * a.z + s1 * b.z;
+      }
+      const alt = 1 + Math.sin(t * Math.PI) * lift;
+      return { x: x * alt, y: y * alt, z: z * alt };
+    }
+
+    let screenHubs = [];
+
+    function render(time) {
+      const tSec = time * 0.001;
+      ctx.clearRect(0, 0, width, height);
+
+      const cx = width / 2;
+      const cy = height / 2;
+      const radius = Math.min(width, height) * 0.41;
+
+      if (!dragging) {
+        rotY += velY;
+        rotX += velX;
+        velX *= 0.92;
+        if (!prefersReduced) {
+          velY = velY * 0.95 + 0.0026 * 0.05;
+        } else {
+          velY *= 0.9;
+        }
+        rotX = Math.max(-0.85, Math.min(0.85, rotX));
+      }
+
+      // Update coordinate telemetry HUD
+      if (coordsEl) {
+        let lonDeg = (((-rotY - Math.PI / 2) / DEG) % 360 + 540) % 360 - 180;
+        const latDeg = rotX / DEG;
+        const lonDir = lonDeg >= 0 ? 'E' : 'W';
+        const latDir = latDeg >= 0 ? 'N' : 'S';
+        coordsEl.textContent = `LON ${Math.abs(lonDeg).toFixed(1)}°${lonDir} · LAT ${Math.abs(latDeg).toFixed(1)}°${latDir}`;
+      }
+
+      // Outer precision atlas rings
+      ctx.save();
+      ctx.strokeStyle = 'rgba(23, 34, 44, 0.14)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([3, 6]);
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius * 1.13, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Cardinal ticks on outer compass ring
+      for (let i = 0; i < 24; i++) {
+        const ang = (i / 24) * Math.PI * 2;
+        const inner = i % 6 === 0 ? radius * 1.13 : radius * 1.15;
+        const outer = radius * 1.19;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(ang) * inner, cy + Math.sin(ang) * inner);
+        ctx.lineTo(cx + Math.cos(ang) * outer, cy + Math.sin(ang) * outer);
+        ctx.strokeStyle = i % 6 === 0 ? 'rgba(29, 104, 103, 0.55)' : 'rgba(23, 34, 44, 0.16)';
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Earth ocean sphere (deep atlas navy gradient)
+      const grad = ctx.createRadialGradient(
+        cx - radius * 0.32,
+        cy - radius * 0.28,
+        radius * 0.12,
+        cx,
+        cy,
+        radius
+      );
+      grad.addColorStop(0, '#22475E');
+      grad.addColorStop(0.55, '#152B3B');
+      grad.addColorStop(1, '#0F1E2A');
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      // Subtle atmospheric rim
+      ctx.strokeStyle = 'rgba(29, 104, 103, 0.65)';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      // Latitude & longitude graticule on front hemisphere
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius - 0.5, 0, Math.PI * 2);
+      ctx.clip();
+
+      ctx.strokeStyle = 'rgba(140, 211, 209, 0.11)';
+      ctx.lineWidth = 0.8;
+      for (let lat = -60; lat <= 60; lat += 30) {
+        ctx.beginPath();
+        let started = false;
+        for (let lon = -180; lon <= 180; lon += 6) {
+          const p = project(latLonToVec(lat, lon), radius, cx, cy);
+          if (p.z > 0) {
+            if (!started) { ctx.moveTo(p.x, p.y); started = true; }
+            else ctx.lineTo(p.x, p.y);
+          } else {
+            started = false;
+          }
+        }
+        ctx.stroke();
+      }
+      for (let lon = -180; lon < 180; lon += 30) {
+        ctx.beginPath();
+        let started = false;
+        for (let lat = -84; lat <= 84; lat += 6) {
+          const p = project(latLonToVec(lat, lon), radius, cx, cy);
+          if (p.z > 0) {
+            if (!started) { ctx.moveTo(p.x, p.y); started = true; }
+            else ctx.lineTo(p.x, p.y);
+          } else {
+            started = false;
+          }
+        }
+        ctx.stroke();
+      }
+
+      // Render dotted continental landmasses
+      for (let i = 0; i < landDots.length; i++) {
+        const p = project(landDots[i], radius, cx, cy);
+        if (p.z > -0.05) {
+          const alpha = Math.max(0.12, Math.min(0.88, (p.z + 0.15) * 0.85));
+          ctx.fillStyle = `rgba(244, 242, 236, ${alpha.toFixed(2)})`;
+          const dotR = p.z > 0.5 ? 1.55 : 1.15;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, dotR, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+
+      // Render 3D Great-Circle Network Arcs + traveling packets
+      arcs.forEach((arc, idx) => {
+        if (activeLayer !== 'all' && arc.layer !== activeLayer) return;
+        const a = hubMap[arc.from].vec;
+        const b = hubMap[arc.to].vec;
+        const steps = 32;
+        const isHighlighted =
+          hoveredHub && (hoveredHub.id === arc.from || hoveredHub.id === arc.to);
+
+        ctx.beginPath();
+        let started = false;
+        for (let s = 0; s <= steps; s++) {
+          const t = s / steps;
+          const pt = slerpPoint(a, b, t, 0.22);
+          const p = project(pt, radius, cx, cy);
+          if (p.z > -0.18) {
+            if (!started) { ctx.moveTo(p.x, p.y); started = true; }
+            else ctx.lineTo(p.x, p.y);
+          } else {
+            started = false;
+          }
+        }
+        ctx.strokeStyle = isHighlighted
+          ? '#D97745'
+          : arc.color === '#D97745'
+            ? 'rgba(217, 119, 69, 0.72)'
+            : 'rgba(140, 211, 209, 0.65)';
+        ctx.lineWidth = isHighlighted ? 2.4 : 1.35;
+        ctx.stroke();
+
+        // Animated glowing data packet along the arc
+        if (!prefersReduced) {
+          const prog = (tSec * arc.speed + idx * 0.19) % 1;
+          const pkt = project(slerpPoint(a, b, prog, 0.22), radius, cx, cy);
+          if (pkt.z > -0.1) {
+            ctx.beginPath();
+            ctx.arc(pkt.x, pkt.y, 3.1, 0, Math.PI * 2);
+            ctx.fillStyle = '#F4F2EC';
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(pkt.x, pkt.y, 6.2, 0, Math.PI * 2);
+            ctx.fillStyle = arc.color === '#D97745' ? 'rgba(217,119,69,0.38)' : 'rgba(140,211,209,0.35)';
+            ctx.fill();
+          }
+        }
+      });
+
+      // Render interactive Hub markers
+      screenHubs = [];
+      hubs.forEach((h) => {
+        const p = project(h.vec, radius, cx, cy);
+        if (p.z > 0.04) {
+          screenHubs.push({ hub: h, x: p.x, y: p.y });
+          const isHover = hoveredHub && hoveredHub.id === h.id;
+          const pulse = prefersReduced ? 0 : (Math.sin(tSec * 3.2 + h.lon) * 0.5 + 0.5);
+
+          // Pulse halo
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, (isHover ? 11 : 6.5) + pulse * 3.5, 0, Math.PI * 2);
+          ctx.fillStyle = h.color === '#D97745' ? 'rgba(217, 119, 69, 0.28)' : 'rgba(140, 211, 209, 0.28)';
+          ctx.fill();
+
+          // Core dot
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, isHover ? 5.2 : 3.6, 0, Math.PI * 2);
+          ctx.fillStyle = h.color === '#D97745' ? '#D97745' : '#8CD3D1';
+          ctx.fill();
+          ctx.strokeStyle = '#F4F2EC';
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+
+          // Crisp hub code label
+          ctx.font = '700 10px ui-monospace, SFMono-Regular, monospace';
+          ctx.fillStyle = '#F4F2EC';
+          ctx.fillText(h.id, p.x + 7, p.y - 5);
+        }
+      });
+
+      requestAnimationFrame(render);
+    }
+
+    requestAnimationFrame(render);
+
+    // Pointer drag & hover interaction
+    canvas.addEventListener('pointerdown', (e) => {
+      dragging = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      velY = 0;
+      velX = 0;
+      canvas.setPointerCapture(e.pointerId);
+      canvas.style.cursor = 'grabbing';
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+
+      if (dragging) {
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        rotY += dx * 0.007;
+        rotX = Math.max(-0.85, Math.min(0.85, rotX + dy * 0.007));
+        velY = dx * 0.004;
+        velX = dy * 0.004;
+        if (tooltip) tooltip.hidden = true;
+        return;
+      }
+
+      // Hit-test hub nodes
+      let found = null;
+      for (let i = 0; i < screenHubs.length; i++) {
+        const item = screenHubs[i];
+        const dist = Math.hypot(mx - item.x, my - item.y);
+        if (dist < 16) {
+          found = item;
+          break;
+        }
+      }
+
+      hoveredHub = found ? found.hub : null;
+      canvas.style.cursor = found ? 'pointer' : 'grab';
+
+      if (found && tooltip && ttCode && ttTag && ttName && ttDesc) {
+        ttCode.textContent = found.hub.id;
+        ttTag.textContent = found.hub.tag;
+        ttName.textContent = found.hub.name;
+        ttDesc.textContent = found.hub.desc;
+        tooltip.hidden = false;
+        const left = Math.min(width - 210, Math.max(10, found.x + 12));
+        const top = Math.max(10, found.y - 68);
+        tooltip.style.left = `${left}px`;
+        tooltip.style.top = `${top}px`;
+      } else if (tooltip) {
+        tooltip.hidden = true;
+      }
+    });
+
+    canvas.addEventListener('pointerup', () => {
+      dragging = false;
+      canvas.style.cursor = 'grab';
+    });
+
+    canvas.addEventListener('pointerleave', () => {
+      dragging = false;
+      hoveredHub = null;
+      if (tooltip) tooltip.hidden = true;
+    });
+
+    canvas.addEventListener('click', () => {
+      if (hoveredHub && hoveredHub.href) {
+        window.location.href = hoveredHub.href;
+      }
+    });
+  })();
+</script>
+
+<style>
+  .globe-instrument {
+    background: var(--bg-card-solid);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    box-shadow: var(--shadow-md);
+  }
+
+  .globe-hud-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.7rem 1rem;
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border-subtle);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--ink-primary);
+  }
+
+  .hud-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-weight: 700;
+  }
+
+  .live-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent-orange);
+    box-shadow: 0 0 0 3px rgba(217, 119, 69, 0.24);
+  }
+
+  .hud-coords {
+    color: var(--accent-teal);
+    font-weight: 700;
+  }
+
+  .globe-stage {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: radial-gradient(circle at 50% 50%, rgba(29, 104, 103, 0.08), transparent 72%);
+  }
+
+  .earth-canvas {
+    display: block;
+    cursor: grab;
+    touch-action: none;
+  }
+
+  .node-tooltip {
+    position: absolute;
+    z-index: 5;
+    width: 200px;
+    padding: 0.65rem 0.8rem;
+    background: rgba(21, 43, 59, 0.96);
+    color: #F4F2EC;
+    border: 1px solid var(--accent-orange);
+    border-radius: var(--radius-sm);
+    pointer-events: none;
+    box-shadow: 0 10px 24px rgba(15, 30, 42, 0.3);
+  }
+
+  .tooltip-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.25rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+  }
+
+  .tooltip-code {
+    color: #D97745;
+    font-weight: 800;
+  }
+
+  .tooltip-tag {
+    color: #8CD3D1;
+  }
+
+  .tooltip-name {
+    font-size: 0.86rem;
+    font-weight: 700;
+    margin-bottom: 0.15rem;
+  }
+
+  .tooltip-desc {
+    font-size: 0.75rem;
+    color: #C3D0D9;
+    line-height: 1.45;
+  }
+
+  .globe-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    padding: 0.75rem 1rem;
+    border-top: 1px solid var(--border-subtle);
+    background: var(--bg-card-solid);
+  }
+
+  .layer-btn {
+    padding: 0.34rem 0.72rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-main);
+    color: var(--ink-primary);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+
+  .layer-btn:hover {
+    border-color: var(--accent-teal);
+    color: var(--accent-teal);
+  }
+
+  .layer-btn.is-active {
+    background: var(--surface-dark);
+    border-color: var(--surface-dark);
+    color: #F4F2EC;
+  }
+
+  .globe-hud-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.6rem 1rem;
+    border-top: 1px solid var(--border-subtle);
+    background: var(--bg-surface);
+    font-size: 0.76rem;
+    color: var(--ink-muted);
+  }
+
+  .hud-link {
+    font-weight: 700;
+    color: var(--accent-teal);
+  }
+</style>

@@ -1,0 +1,174 @@
+---
+import BrandLogo from './BrandLogo.astro';
+import { SITE } from '@data/site';
+import { FOOTER_COLUMNS } from '@data/navigation';
+---
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a href="/" class="footer-logo-link" aria-label="梯子星球 TIZI PLANET">
+          <BrandLogo variant="dark" />
+        </a>
+        <p class="footer-tagline">{SITE.taglineZh}</p>
+        <p class="footer-en-tagline">{SITE.taglineEn}</p>
+        <p class="footer-bio">
+          梯子星球（TIZI PLANET）是专注中文机场推荐、网络线路研究、IP类型解析、客户端百科与代理协议知识的专业科技媒体，致力于提供结构清晰、持续更新的长期参考档案。
+        </p>
+        <div class="footer-coords">
+          <span>DOMAIN: {SITE.domain}</span>
+          <span>EDITION: 2026 ATLAS</span>
+        </div>
+      </div>
+
+      <div class="footer-col">
+        <h2 class="footer-heading">机场推荐与线路档案</h2>
+        <ul class="footer-links">
+          {FOOTER_COLUMNS.explore.map((item) => (
+            <li><a href={item.href}>{item.label}</a></li>
+          ))}
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h2 class="footer-heading">客户端、协议与教程</h2>
+        <ul class="footer-links">
+          {FOOTER_COLUMNS.knowledge.map((item) => (
+            <li><a href={item.href}>{item.label}</a></li>
+          ))}
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <nav class="footer-legal-nav" aria-label="站点政策与信息">
+        {FOOTER_COLUMNS.legal.map((item) => (
+          <a href={item.href}>{item.label}</a>
+        ))}
+      </nav>
+      <p class="footer-copy">
+        © {SITE.foundedYear} {SITE.brandZh} {SITE.brandEn} ({SITE.domain}). All rights reserved.
+      </p>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    margin-top: auto;
+    background: var(--surface-dark);
+    color: #E5E8EA;
+    border-top: 3px solid var(--accent-teal);
+    padding-block: 3.5rem 2rem;
+  }
+
+  .footer-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 2.5rem;
+    padding-bottom: 2.5rem;
+    border-bottom: 1px solid rgba(216, 215, 208, 0.18);
+  }
+
+  @media (min-width: 820px) {
+    .footer-grid {
+      grid-template-columns: 1.5fr 1fr 1fr;
+    }
+  }
+
+  .footer-logo-link {
+    display: inline-flex;
+    margin-bottom: 1rem;
+  }
+
+  .footer-tagline {
+    margin: 0 0 0.25rem;
+    font-size: 1.02rem;
+    font-weight: 700;
+    color: #F4F2EC;
+  }
+
+  .footer-en-tagline {
+    margin: 0 0 1rem;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    color: #8CD3D1;
+  }
+
+  .footer-bio {
+    margin: 0 0 1.25rem;
+    font-size: 0.9rem;
+    line-height: 1.7;
+    color: #B4C3CE;
+    max-width: 44ch;
+  }
+
+  .footer-coords {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.25rem;
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    color: #8BA0AF;
+  }
+
+  .footer-heading {
+    margin: 0 0 1rem;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #F4F2EC;
+    letter-spacing: 0.04em;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid rgba(216, 215, 208, 0.16);
+  }
+
+  .footer-links {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.55rem;
+  }
+
+  .footer-links a {
+    color: #C3D0D9;
+    font-size: 0.9rem;
+  }
+
+  .footer-links a:hover {
+    color: #D97745;
+  }
+
+  .footer-bottom {
+    padding-top: 1.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .footer-legal-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem 1.25rem;
+  }
+
+  .footer-legal-nav a {
+    color: #9FB1BD;
+    font-size: 0.84rem;
+  }
+
+  .footer-legal-nav a:hover {
+    color: #F4F2EC;
+  }
+
+  .footer-copy {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: #8BA0AF;
+  }
+</style>

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <defs>
+    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M 48 0 L 0 0 0 48" fill="none" stroke="#1D6867" stroke-opacity="0.16" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="630" fill="#152B3B"/>
+  <rect width="1200" height="630" fill="url(#grid)"/>
+  <!-- Orbit Graphic Right -->
+  <g transform="translate(910 315)">
+    <circle cx="0" cy="0" r="190" fill="none" stroke="#1D6867" stroke-width="1.5" stroke-dasharray="6 8"/>
+    <ellipse cx="0" cy="0" rx="240" ry="92" transform="rotate(-22)" fill="none" stroke="#1D6867" stroke-width="2.5"/>
+    <ellipse cx="0" cy="0" rx="165" ry="64" transform="rotate(18)" fill="none" stroke="#D97745" stroke-width="2" stroke-opacity="0.75"/>
+    <circle cx="0" cy="0" r="72" fill="#17222C" stroke="#F4F2EC" stroke-width="3"/>
+    <line x1="-26" y1="-16" x2="26" y2="-16" stroke="#F4F2EC" stroke-width="7" stroke-linecap="round"/>
+    <line x1="0" y1="-16" x2="0" y2="30" stroke="#F4F2EC" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="215" cy="-84" r="9" fill="#D97745"/>
+    <circle cx="-195" cy="76" r="7" fill="#F4F2EC"/>
+    <circle cx="120" cy="112" r="6" fill="#1D6867"/>
+  </g>
+  <!-- Left Editorial Copy -->
+  <text x="80" y="135" fill="#D97745" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="700" letter-spacing="4">TIZI PLANET · NETWORK ATLAS</text>
+  <text x="80" y="255" fill="#F4F2EC" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="76" font-weight="800">梯子星球</text>
+  <text x="80" y="330" fill="#D8D7D0" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="32" font-weight="500">探索网络世界，找到更好的连接方式。</text>
+  <text x="80" y="395" fill="#9FB1BD" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="24">机场推荐 · 品牌档案 · 线路与IP · 客户端百科 · 协议教程</text>
+  <rect x="80" y="465" width="260" height="52" rx="8" fill="#1D6867"/>
+  <text x="112" y="499" fill="#F4F2EC" font-family="ui-monospace, SFMono-Regular, monospace" font-size="22" font-weight="600">tiziwiki.top</text>
+</svg>

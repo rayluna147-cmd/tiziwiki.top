@@ -1,0 +1,82 @@
+---
+interface Props {
+  variant?: 'light' | 'dark';
+  compact?: boolean;
+}
+
+const { variant = 'light', compact = false } = Astro.props;
+const textColor = variant === 'dark' ? '#F4F2EC' : '#17222C';
+const subColor = variant === 'dark' ? '#9FB1BD' : '#69757E';
+---
+
+<span class="brand-logo" data-variant={variant}>
+  <svg
+    class="brand-mark"
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 64 64"
+    width={compact ? 32 : 38}
+    height={compact ? 32 : 38}
+    aria-hidden="true"
+  >
+    <rect width="64" height="64" rx="14" fill="#152B3B" />
+    <ellipse
+      cx="32"
+      cy="32"
+      rx="25"
+      ry="11"
+      transform="rotate(-24 32 32)"
+      fill="none"
+      stroke="#1D6867"
+      stroke-width="2.6"
+    />
+    <circle cx="32" cy="32" r="14.5" fill="#17222C" stroke="#F4F2EC" stroke-width="2" />
+    <line x1="23.5" y1="26.5" x2="40.5" y2="26.5" stroke="#F4F2EC" stroke-width="2.6" stroke-linecap="round" />
+    <line x1="32" y1="26.5" x2="32" y2="40.5" stroke="#F4F2EC" stroke-width="2.6" stroke-linecap="round" />
+    <path
+      d="M 10.5 41.5 A 25 11 -24 0 0 53.5 22.5"
+      fill="none"
+      stroke="#D97745"
+      stroke-width="2.4"
+      stroke-linecap="round"
+    />
+    <circle cx="52" cy="23.2" r="3.4" fill="#D97745" />
+    <circle cx="13.5" cy="40.2" r="2.6" fill="#F4F2EC" />
+    <circle cx="32" cy="17.5" r="2.2" fill="#1D6867" />
+  </svg>
+  <span class="brand-wordmark">
+    <span class="brand-zh" style={`color: ${textColor}`}>梯子星球</span>
+    {!compact && <span class="brand-en" style={`color: ${subColor}`}>TIZI PLANET</span>}
+  </span>
+</span>
+
+<style>
+  .brand-logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    line-height: 1;
+  }
+
+  .brand-mark {
+    flex-shrink: 0;
+  }
+
+  .brand-wordmark {
+    display: flex;
+    flex-direction: column;
+    gap: 0.16rem;
+  }
+
+  .brand-zh {
+    font-size: 1.12rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+  }
+
+  .brand-en {
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+  }
+</style>

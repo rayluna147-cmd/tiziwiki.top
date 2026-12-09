@@ -1,0 +1,48 @@
+---
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { getPublishedArticles, normalizePermalink } from '@utils/articles';
+import { CATEGORIES } from '@data/categories';
+import { AIRPORT_RANKING_CONFIG } from '@data/airports';
+
+const articles = await getPublishedArticles();
+const title = '内容更新日志｜文章修订与品牌档案核验记录 - 梯子星球';
+const description =
+  '记录梯子星球 TIZI PLANET 全站文章发布、修订时间线以及机场品牌档案库的人工核验更新历史。';
+---
+
+<BaseLayout title={title} description={description}>
+  <section class="section">
+    <div class="container" style="max-width: 960px;">
+      <ol class="breadcrumbs">
+        <li><a href="/">首页</a></li>
+        <li aria-current="page">内容更新</li>
+      </ol>
+      <span class="eyebrow">CHANGELOG & VERIFICATION</span>
+      <h1 class="section-title" style="font-size: clamp(1.85rem, 3vw, 2.45rem);">内容更新与核验记录</h1>
+      <p class="section-desc" style="margin-bottom: 2rem;">
+        所有页面更新时间均反映真实修订动作。当前品牌排序配置最近校对日期：<code>{AIRPORT_RANKING_CONFIG.lastReviewed}</code>。
+      </p>
+
+      <div class="data-table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>更新日期</th>
+              <th>栏目</th>
+              <th>文章标题</th>
+            </tr>
+          </thead>
+          <tbody>
+            {articles.map((a) => (
+              <tr>
+                <td style="font-family: var(--font-mono); white-space: nowrap;">{a.data.updatedAt}</td>
+                <td><span class="badge badge-teal">{CATEGORIES[a.data.category].label}</span></td>
+                <td><a href={normalizePermalink(a.data.permalink)}>{a.data.title}</a></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

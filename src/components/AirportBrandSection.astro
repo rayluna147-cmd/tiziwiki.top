@@ -1,0 +1,305 @@
+---
+import {
+  getFeaturedBrands,
+  sortPlansByBillingCycle,
+} from '@data/airports';
+
+const featuredBrands = getFeaturedBrands();
+---
+
+<div class="brands-rank-grid">
+  {featuredBrands.map((brand, idx) => {
+    const sortedPlans = sortPlansByBillingCycle(brand.plans);
+    const rankNum = String(brand.rank ?? idx + 1).padStart(2, '0');
+    const isTop2 = idx < 2;
+    return (
+      <article class={`card card-interactive brand-card ${isTop2 ? 'brand-card-top' : ''}`}>
+        <div class="brand-card-head">
+          <div class="brand-identity">
+            <span class={`rank-pill ${idx === 0 ? 'rank-1' : idx === 1 ? 'rank-2' : ''}`}>
+              NO.{rankNum}
+            </span>
+            <div>
+              <h3><a href={`/brands/${brand.slug}/`}>{brand.name}</a></h3>
+              {brand.lastVerified && (
+                <span class="brand-verified">核验：{brand.lastVerified}</span>
+              )}
+            </div>
+          </div>
+
+          {brand.promoCode && (
+            <button
+              type="button"
+              class="promo-copy-btn"
+              data-code={brand.promoCode}
+              title={`点击复制优惠码 ${brand.promoCode}`}
+            >
+              <span class="promo-label">优惠码</span>
+              <strong class="promo-code">{brand.promoCode}</strong>
+              <span class="promo-state">复制</span>
+            </button>
+          )}
+        </div>
+
+        {brand.highlightNote && (
+          <div class="brand-highlight">{brand.highlightNote}</div>
+        )}
+
+        <p class="brand-intro">{brand.introduction}</p>
+
+        {sortedPlans.length > 0 && (
+          <div class="brand-plans-preview">
+            <span class="brand-mini-label">套餐标价（打折前 · 月付 → 年付 → 一次性）</span>
+            <ul>
+              {sortedPlans.map((p) => (
+                <li class={p.highlight ? 'plan-hl' : ''}>
+                  <span>
+                    <em class="plan-cycle">{p.billingCycle}</em> {p.name}
+                  </span>
+                  <strong>{p.currency ?? '¥'}{p.price} · {p.traffic}</strong>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        <div class="brand-meta-tags">
+          {brand.routeTypes.map((r) => <span class="badge badge-teal">{r}</span>)}
+          {brand.protocols.slice(0, 3).map((p) => <span class="badge">{p}</span>)}
+        </div>
+
+        <div class="brand-card-actions">
+          {brand.officialUrl && (
+            <a href={brand.officialUrl} target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+              直达官网注册 →
+            </a>
+          )}
+          <a href={`/brands/${brand.slug}/`} class="btn btn-ghost">完整档案</a>
+        </div>
+      </article>
+    );
+  })}
+</div>
+
+<script is:inline>
+  (() => {
+    document.querySelectorAll('.promo-copy-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const code = btn.getAttribute('data-code') || '';
+        const stateEl = btn.querySelector('.promo-state');
+        try {
+          await navigator.clipboard.writeText(code);
+          if (stateEl) stateEl.textContent = '已复制 ✓';
+          btn.classList.add('is-copied');
+          setTimeout(() => {
+            if (stateEl) stateEl.textContent = '复制';
+            btn.classList.remove('is-copied');
+          }, 1800);
+        } catch {
+          if (stateEl) stateEl.textContent = code;
+        }
+      });
+    });
+  })();
+</script>
+
+<style>
+  .brands-rank-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+  }
+
+  @media (min-width: 768px) {
+    .brands-rank-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 1180px) {
+    .brands-rank-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .brand-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+
+  .brand-card-top {
+    border-top: 3px solid var(--accent-orange);
+  }
+
+  .brand-card-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .brand-identity {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+  }
+
+  .rank-pill {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: 800;
+    padding: 0.35rem 0.55rem;
+    border-radius: var(--radius-sm);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    color: var(--ink-primary);
+  }
+
+  .rank-1 {
+    background: var(--accent-orange);
+    border-color: var(--accent-orange);
+    color: #FFFFFF;
+  }
+
+  .rank-2 {
+    background: var(--surface-dark);
+    border-color: var(--surface-dark);
+    color: #F4F2EC;
+  }
+
+  .brand-identity h3 {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 800;
+  }
+
+  .brand-identity h3 a {
+    color: var(--ink-primary);
+  }
+
+  .brand-identity h3 a:hover {
+    color: var(--accent-teal);
+  }
+
+  .brand-verified {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--ink-muted);
+  }
+
+  .promo-copy-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.38rem;
+    padding: 0.32rem 0.6rem;
+    border-radius: var(--radius-sm);
+    border: 1px dashed var(--accent-orange);
+    background: var(--accent-orange-soft);
+    color: #8F421A;
+    font-size: 0.76rem;
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+
+  .promo-copy-btn:hover,
+  .promo-copy-btn.is-copied {
+    background: var(--accent-orange);
+    border-style: solid;
+    color: #FFFFFF;
+  }
+
+  .promo-code {
+    font-family: var(--font-mono);
+    letter-spacing: 0.04em;
+  }
+
+  .promo-state {
+    font-size: 0.7rem;
+    opacity: 0.9;
+  }
+
+  .brand-highlight {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--accent-teal-dark);
+    background: var(--accent-teal-soft);
+    border-left: 3px solid var(--accent-teal);
+    padding: 0.45rem 0.7rem;
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  }
+
+  .brand-intro {
+    margin: 0;
+    font-size: 0.88rem;
+    color: var(--ink-muted);
+    line-height: 1.65;
+  }
+
+  .brand-plans-preview {
+    background: var(--bg-main);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    padding: 0.75rem;
+  }
+
+  .brand-mini-label {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--ink-muted);
+    margin-bottom: 0.45rem;
+  }
+
+  .brand-plans-preview ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.35rem;
+    font-size: 0.82rem;
+  }
+
+  .brand-plans-preview li {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.5rem;
+    padding: 0.22rem 0.35rem;
+    border-radius: 3px;
+  }
+
+  .brand-plans-preview li.plan-hl {
+    background: var(--accent-orange-soft);
+    font-weight: 700;
+  }
+
+  .plan-cycle {
+    font-style: normal;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--accent-teal);
+    margin-right: 0.25rem;
+  }
+
+  .brand-meta-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.38rem;
+  }
+
+  .brand-card-actions {
+    margin-top: auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    padding-top: 0.45rem;
+  }
+
+  .brand-card-actions .btn {
+    flex: 1 1 auto;
+    padding: 0.6rem 0.9rem;
+    font-size: 0.86rem;
+  }
+</style>

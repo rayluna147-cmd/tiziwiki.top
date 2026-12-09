@@ -1,0 +1,94 @@
+---
+import { CATEGORIES, type CategoryKey } from '@data/categories';
+import { normalizePermalink } from '@utils/articles';
+
+interface Props {
+  permalink: string;
+  title: string;
+  description: string;
+  category: CategoryKey;
+  updatedAt: string;
+  readingMinutes?: number;
+}
+
+const { permalink, title, description, category, updatedAt, readingMinutes } = Astro.props;
+const cat = CATEGORIES[category];
+const href = normalizePermalink(permalink);
+---
+
+<article class="card card-interactive article-card">
+  <div class="article-card-top">
+    <span class="badge badge-teal">{cat.label}</span>
+    <time datetime={updatedAt} class="article-card-date">{updatedAt}</time>
+  </div>
+  <h3 class="article-card-title">
+    <a href={href}>{title}</a>
+  </h3>
+  <p class="article-card-desc">{description}</p>
+  <div class="article-card-foot">
+    {readingMinutes && <span>约 {readingMinutes} 分钟阅读</span>}
+    <a href={href} class="article-card-more">阅读全文 →</a>
+  </div>
+</article>
+
+<style>
+  .article-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    height: 100%;
+  }
+
+  .article-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .article-card-date {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    color: var(--ink-muted);
+  }
+
+  .article-card-title {
+    margin: 0;
+    font-size: 1.05rem;
+    line-height: 1.4;
+  }
+
+  .article-card-title a {
+    color: var(--ink-primary);
+  }
+
+  .article-card-title a:hover {
+    color: var(--accent-teal);
+  }
+
+  .article-card-desc {
+    margin: 0;
+    font-size: 0.88rem;
+    color: var(--ink-muted);
+    line-height: 1.62;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .article-card-foot {
+    margin-top: auto;
+    padding-top: 0.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.82rem;
+    color: var(--ink-muted);
+  }
+
+  .article-card-more {
+    font-weight: 700;
+    color: var(--accent-teal);
+  }
+</style>

@@ -1,0 +1,237 @@
+---
+import BaseLayout from '@layouts/BaseLayout.astro';
+import {
+  getPublishedBrands,
+  getBrandFilterFacets,
+  sortPlansByBillingCycle,
+  AIRPORT_RANKING_CONFIG,
+} from '@data/airports';
+import { SITE } from '@data/site';
+
+const published = getPublishedBrands();
+const facets = getBrandFilterFacets();
+
+const title = '机场品牌档案库｜光年梯、极连云、快狸、速界、边缘节点、可信云 - 梯子星球';
+const description =
+  '梯子星球可扩展机场品牌档案库：按综合排序展示光年梯、极连云、快狸、速界、边缘节点与可信云的官网入口、折前套餐价格、优惠码与客户端兼容信息。';
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: '首页', item: `${SITE.url}/` },
+    { '@type': 'ListItem', position: 2, name: '品牌档案', item: `${SITE.url}/brands/` },
+  ],
+};
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+  <section class="section">
+    <div class="container">
+      <ol class="breadcrumbs">
+        <li><a href="/">首页</a></li>
+        <li aria-current="page">品牌档案</li>
+      </ol>
+
+      <span class="eyebrow">BRAND ARCHIVE DATABASE</span>
+      <h1 class="section-title" style="font-size: clamp(1.8rem, 3vw, 2.5rem);">机场品牌档案库</h1>
+      <p class="section-desc">
+        当前已收录并核验 <strong>{published.length}</strong> 家重点品牌，排序由独立配置文件人工校对（光年梯 → 极连云 → 快狸 → 速界 → 边缘节点 → 可信云），套餐均按「月付 → 年付 → 一次性」展示折前标价，并支持点击复制优惠码。
+      </p>
+
+      <div class="archive-stats">
+        <div class="stat-pill">已核验发布：<strong>{published.length}</strong> 家</div>
+        <div class="stat-pill">扩展能力：<strong>无限动态扩展</strong></div>
+        <div class="stat-pill">排序校对日期：<strong>{AIRPORT_RANKING_CONFIG.lastReviewed}</strong></div>
+      </div>
+
+      <div class="filter-bar" id="brand-filter-bar" data-pagefind-ignore>
+        <label>
+          <span>线路类型</span>
+          <select id="filter-route">
+            <option value="">全部线路</option>
+            {facets.routeTypes.map((r) => <option value={r}>{r}</option>)}
+          </select>
+        </label>
+        <label>
+          <span>支持协议</span>
+          <select id="filter-protocol">
+            <option value="">全部协议</option>
+            {facets.protocols.map((p) => <option value={p}>{p}</option>)}
+          </select>
+        </label>
+        <label>
+          <span>客户端兼容</span>
+          <select id="filter-client">
+            <option value="">全部客户端</option>
+            {facets.clients.map((c) => <option value={c}>{c}</option>)}
+          </select>
+        </label>
+        <button type="button" class="btn btn-ghost" id="filter-reset">重置筛选</button>
+      </div>
+
+      <div class="grid-2" id="brand-grid">
+        {published.map((brand, idx) => {
+          const sortedPlans = sortPlansByBillingCycle(brand.plans);
+          return (
+            <article
+              class="card card-interactive brand-item"
+              data-routes={brand.routeTypes.join('|')}
+              data-protocols={brand.protocols.join('|')}
+              data-clients={brand.supportedClients.join('|')}
+            >
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:0.75rem; flex-wrap:wrap; margin-bottom:0.65rem;">
+                <div style="display:flex; align-items:center; gap:0.6rem;">
+                  <span class="badge badge-orange">NO.0{brand.rank ?? idx + 1}</span>
+                  <h2 style="margin:0; font-size:1.25rem;"><a href={`/brands/${brand.slug}/`} style="color:var(--ink-primary);">{brand.name}</a></h2>
+                </div>
+                {brand.promoCode && (
+                  <span class="badge badge-teal">优惠码：<code>{brand.promoCode}</code></span>
+                )}
+              </div>
+
+              {brand.highlightNote && (
+                <p style="margin:0 0 0.65rem; font-size:0.84rem; font-weight:700; color:var(--accent-teal);">{brand.highlightNote}</p>
+              )}
+
+              <p style="margin:0 0 0.85rem; font-size:0.9rem; color:var(--ink-muted); line-height:1.65;">{brand.introduction}</p>
+
+              <ul class="mini-plan-list">
+                {sortedPlans.map((p) => (
+                  <li class={p.highlight ? 'plan-hl' : ''}>
+                    <span>{p.billingCycle} · {p.name}</span>
+                    <strong>{p.currency ?? '¥'}{p.price} / {p.traffic}</strong>
+                  </li>
+                ))}
+              </ul>
+
+              <div class="tag-row">
+                {brand.routeTypes.map((r) => <span class="badge badge-teal">{r}</span>)}
+                {brand.protocols.map((p) => <span class="badge">{p}</span>)}
+              </div>
+
+              <div style="margin-top: 1rem; display: flex; flex-wrap:wrap; gap: 0.6rem;">
+                {brand.officialUrl && (
+                  <a href={brand.officialUrl} target="_blank" rel="noopener noreferrer" class="btn btn-primary">官网注册入口 →</a>
+                )}
+                <a href={`/brands/${brand.slug}/`} class="btn btn-ghost">查看完整品牌档案</a>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </div>
+  </section>
+
+  <script is:inline>
+    (() => {
+      const routeSel = document.getElementById('filter-route');
+      const protoSel = document.getElementById('filter-protocol');
+      const clientSel = document.getElementById('filter-client');
+      const resetBtn = document.getElementById('filter-reset');
+      const items = document.querySelectorAll('.brand-item');
+      if (!routeSel || !protoSel || !clientSel || !items.length) return;
+
+      function apply() {
+        const r = routeSel.value;
+        const p = protoSel.value;
+        const c = clientSel.value;
+        items.forEach((el) => {
+          const rs = (el.getAttribute('data-routes') || '').split('|');
+          const ps = (el.getAttribute('data-protocols') || '').split('|');
+          const cs = (el.getAttribute('data-clients') || '').split('|');
+          const ok = (!r || rs.includes(r)) && (!p || ps.includes(p)) && (!c || cs.includes(c));
+          el.style.display = ok ? '' : 'none';
+        });
+      }
+
+      routeSel.addEventListener('change', apply);
+      protoSel.addEventListener('change', apply);
+      clientSel.addEventListener('change', apply);
+      resetBtn?.addEventListener('click', () => {
+        routeSel.value = '';
+        protoSel.value = '';
+        clientSel.value = '';
+        apply();
+      });
+    })();
+  </script>
+</BaseLayout>
+
+<style>
+  .archive-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin: 1.25rem 0 1.75rem;
+  }
+
+  .stat-pill {
+    padding: 0.45rem 0.9rem;
+    background: var(--bg-card-solid);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    font-size: 0.88rem;
+  }
+
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 1rem;
+    padding: 1rem 1.2rem;
+    background: var(--bg-card-solid);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    margin-bottom: 1.5rem;
+  }
+
+  .filter-bar label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--ink-muted);
+  }
+
+  .filter-bar select {
+    padding: 0.48rem 0.75rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-main);
+    color: var(--ink-primary);
+    font-size: 0.9rem;
+  }
+
+  .mini-plan-list {
+    list-style: none;
+    margin: 0.75rem 0 0.95rem;
+    padding: 0.75rem;
+    background: var(--bg-main);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    display: grid;
+    gap: 0.35rem;
+    font-size: 0.84rem;
+  }
+
+  .mini-plan-list li {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.2rem 0.35rem;
+    border-radius: 3px;
+  }
+
+  .mini-plan-list li.plan-hl {
+    background: var(--accent-orange-soft);
+    font-weight: 700;
+  }
+
+  .tag-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+</style>

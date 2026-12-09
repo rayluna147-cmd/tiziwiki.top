@@ -1,0 +1,872 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import { SITE } from '@data/site';
+import { CATEGORIES, type CategoryKey } from '@data/categories';
+import { normalizePermalink, type ArticleEntry } from '@utils/articles';
+import { getPublishedBrands, sortPlansByBillingCycle } from '@data/airports';
+
+interface Heading {
+  depth: number;
+  slug: string;
+  text: string;
+}
+
+interface Props {
+  title: string;
+  seoTitle: string;
+  description: string;
+  permalink: string;
+  category: CategoryKey;
+  tags: string[];
+  publishedAt: string;
+  updatedAt: string;
+  readingMinutes: number;
+  directAnswer: string;
+  headings: Heading[];
+  faqs: { question: string; answer: string }[];
+  howToSteps?: { name: string; text: string }[];
+  references: { title: string; url?: string; note?: string }[];
+  relatedArticles: ArticleEntry[];
+}
+
+const {
+  title,
+  seoTitle,
+  description,
+  permalink,
+  category,
+  tags,
+  publishedAt,
+  updatedAt,
+  readingMinutes,
+  directAnswer,
+  headings,
+  faqs,
+  howToSteps,
+  references,
+  relatedArticles,
+} = Astro.props;
+
+const catMeta = CATEGORIES[category];
+const pageUrl = new URL(normalizePermalink(permalink), SITE.url).toString();
+const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
+const showBrandPlansCard = category === 'recommendations';
+const publishedBrands = showBrandPlansCard ? getPublishedBrands() : [];
+
+const jsonLdList: Record<string, unknown>[] = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: title,
+    description,
+    datePublished: publishedAt,
+    dateModified: updatedAt,
+    inLanguage: SITE.language,
+    mainEntityOfPage: pageUrl,
+    author: {
+      '@type': 'Organization',
+      name: SITE.brandFull,
+      url: SITE.url,
+    },
+    publisher: {
+      '@type': 'Organization',
+      name: SITE.brandFull,
+      url: SITE.url,
+      logo: {
+        '@type': 'ImageObject',
+        url: new URL('/favicon.svg', SITE.url).toString(),
+      },
+    },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: '首页', item: `${SITE.url}/` },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: catMeta.label,
+        item: new URL(catMeta.href, SITE.url).toString(),
+      },
+      { '@type': 'ListItem', position: 3, name: title, item: pageUrl },
+    ],
+  },
+];
+
+if (faqs.length > 0) {
+  jsonLdList.push({
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqs.map((item) => ({
+      '@type': 'Question',
+      name: item.question,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: item.answer,
+      },
+    })),
+  });
+}
+
+if (howToSteps && howToSteps.length > 0) {
+  jsonLdList.push({
+    '@context': 'https://schema.org',
+    '@type': 'HowTo',
+    name: title,
+    description,
+    step: howToSteps.map((s, idx) => ({
+      '@type': 'HowToStep',
+      position: idx + 1,
+      name: s.name,
+      text: s.text,
+    })),
+  });
+}
+---
+
+<BaseLayout
+  title={seoTitle}
+  description={description}
+  canonical={pageUrl}
+  ogType="article"
+  publishedTime={publishedAt}
+  modifiedTime={updatedAt}
+  jsonLd={jsonLdList}
+>
+  <!-- Reading Progress Bar -->
+  <div class="reading-progress" aria-hidden="true">
+    <div class="reading-progress-bar" id="reading-progress-bar"></div>
+  </div>
+
+  <article class="article-shell">
+    <!-- Top Editorial Header -->
+    <header class="article-hero">
+      <div class="container">
+        <ol class="breadcrumbs">
+          <li><a href="/">首页</a></li>
+          <li><a href={catMeta.href}>{catMeta.label}</a></li>
+          <li aria-current="page">{title}</li>
+        </ol>
+
+        <div class="article-category-row">
+          <a href={catMeta.href} class="badge badge-teal">{catMeta.label}</a>
+          <span class="eyebrow">{catMeta.enLabel}</span>
+        </div>
+
+        <h1 class="article-h1">{title}</h1>
+        <p class="article-lead">{description}</p>
+
+        <div class="article-meta">
+          <span>发布日期：<time datetime={publishedAt}>{publishedAt}</time></span>
+          <span>最近更新：<time datetime={updatedAt}>{updatedAt}</time></span>
+          <span>预计阅读：约 {readingMinutes} 分钟</span>
+        </div>
+
+        {tags.length > 0 && (
+          <div class="article-tags" data-pagefind-ignore>
+            {tags.map((tag) => (
+              <a href={`/guides/?tag=${encodeURIComponent(tag)}`} class="badge">#{tag}</a>
+            ))}
+          </div>
+        )}
+      </div>
+    </header>
+
+    <!-- 3-Column Desktop Editorial Grid -->
+    <div class="container article-grid">
+      <!-- Left Sticky TOC (Desktop) -->
+      <aside class="article-toc-col" aria-label="文章目录" data-pagefind-ignore>
+        {tocHeadings.length > 0 && (
+          <div class="toc-sticky">
+            <p class="sidebar-label">文章目录</p>
+            <nav class="toc-nav">
+              {tocHeadings.map((h) => (
+                <a
+                  href={`#${h.slug}`}
+                  class={`toc-link ${h.depth === 3 ? 'toc-sub' : ''}`}
+                >
+                  {h.text}
+                </a>
+              ))}
+            </nav>
+          </div>
+        )}
+      </aside>
+
+      <!-- Main Reading Column -->
+      <div class="article-main">
+        <!-- Mobile Collapsible TOC -->
+        {tocHeadings.length > 0 && (
+          <details class="mobile-toc" data-pagefind-ignore>
+            <summary>展开文章目录（{tocHeadings.length} 节）</summary>
+            <nav class="mobile-toc-nav">
+              {tocHeadings.map((h) => (
+                <a
+                  href={`#${h.slug}`}
+                  class={`toc-link ${h.depth === 3 ? 'toc-sub' : ''}`}
+                >
+                  {h.text}
+                </a>
+              ))}
+            </nav>
+          </details>
+        )}
+
+        <!-- GEO / AEO Answer First Box -->
+        <section class="answer-first" aria-label="核心结论">
+          <div class="answer-first-header">
+            <span class="badge badge-orange">直接答案 · ANSWER FIRST</span>
+          </div>
+          <p>{directAnswer}</p>
+        </section>
+
+        <!-- Embedded Full 6-Brand Plans & Promo Quick Card on Recommendation Pillars -->
+        {showBrandPlansCard && publishedBrands.length > 0 && (
+          <section class="article-plans-board" aria-label="2026六家推荐机场套餐与优惠码一览">
+            <div class="apb-head">
+              <div>
+                <span class="eyebrow">2026 VERIFIED PLANS · 打折前原价</span>
+                <h2>六家推荐机场完整套餐与优惠码速查</h2>
+              </div>
+              <a href="/brands/" class="btn btn-ghost" style="padding:0.42rem 0.85rem; font-size:0.82rem;">品牌对比筛选 →</a>
+            </div>
+            <div class="apb-list">
+              {publishedBrands.map((b, idx) => {
+                const plans = sortPlansByBillingCycle(b.plans);
+                return (
+                  <div class="apb-item">
+                    <div class="apb-top">
+                      <div class="apb-name-row">
+                        <span class={`apb-rank ${idx === 0 ? 'r1' : idx === 1 ? 'r2' : ''}`}>NO.0{b.rank ?? idx + 1}</span>
+                        <strong><a href={`/brands/${b.slug}/`}>{b.name}</a></strong>
+                        {b.promoCode && (
+                          <button type="button" class="apb-promo" data-code={b.promoCode}>
+                            优惠码 <code>{b.promoCode}</code> <span>复制</span>
+                          </button>
+                        )}
+                      </div>
+                      {b.officialUrl && (
+                        <a href={b.officialUrl} target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="padding:0.38rem 0.78rem; font-size:0.8rem;">
+                          前往官网 →
+                        </a>
+                      )}
+                    </div>
+                    {b.highlightNote && <p class="apb-hl">{b.highlightNote}</p>}
+                    <div class="apb-plans">
+                      {plans.map((p) => (
+                        <div class={`apb-plan-chip ${p.highlight ? 'is-hl' : ''}`}>
+                          <span class="chip-cycle">{p.billingCycle}</span>
+                          <span class="chip-name">{p.name}</span>
+                          <strong>{p.currency ?? '¥'}{p.price} · {p.traffic}</strong>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        <!-- HowTo Quick Steps (when present) -->
+        {howToSteps && howToSteps.length > 0 && (
+          <section class="howto-box" aria-label="操作步骤速览">
+            <h2>操作步骤速览</h2>
+            <ol class="howto-list">
+              {howToSteps.map((step) => (
+                <li>
+                  <strong>{step.name}</strong>
+                  <span>{step.text}</span>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+
+        <!-- Main Markdown Body -->
+        <div class="prose">
+          <slot />
+        </div>
+
+        <!-- FAQ Section -->
+        {faqs.length > 0 && (
+          <section class="article-faq" id="faq">
+            <h2>常见问题（FAQ）</h2>
+            <div class="faq-list">
+              {faqs.map((item) => (
+                <details class="faq-item">
+                  <summary>{item.question}</summary>
+                  <div class="faq-answer">{item.answer}</div>
+                </details>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <!-- References -->
+        {references.length > 0 && (
+          <section class="article-refs">
+            <h2>参考来源与延伸文档</h2>
+            <ul>
+              {references.map((ref) => (
+                <li>
+                  {ref.url ? (
+                    <a href={ref.url} target="_blank" rel="noopener noreferrer">{ref.title}</a>
+                  ) : (
+                    <span>{ref.title}</span>
+                  )}
+                  {ref.note && <span class="ref-note"> — {ref.note}</span>}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </div>
+
+      <!-- Right Sidebar: Related Articles, Topic Hubs, Brand Archive -->
+      <aside class="article-aside" aria-label="相关阅读与专题" data-pagefind-ignore>
+        <div class="aside-card">
+          <p class="sidebar-label">核心专题入口</p>
+          <ul class="aside-links">
+            <li><a href="/airport-recommendations/">2026机场推荐完整指南</a></li>
+            <li><a href="/ladder-recommendations/">2026梯子推荐选型策略</a></li>
+            <li><a href="/airport-ranking/">机场推荐排名与横评</a></li>
+            <li><a href="/routes/comparison/">中转 / BGP / 直连 / 专线对比</a></li>
+            <li><a href="/ip/comparison/">原生 / 住宅 / 家宽 / 机房 IP 解析</a></li>
+            <li><a href="/clients/">全平台客户端百科</a></li>
+          </ul>
+        </div>
+
+        <div class="aside-card aside-brand-box">
+          <span class="eyebrow">BRAND ARCHIVE</span>
+          <h3>机场品牌数据库</h3>
+          <p>按线路类型、支持协议与适用客户端检索已核验品牌，查看月付/年付套餐结构。</p>
+          <a href="/brands/" class="btn btn-primary" style="width: 100%;">浏览品牌档案 →</a>
+        </div>
+
+        {relatedArticles.length > 0 && (
+          <div class="aside-card">
+            <p class="sidebar-label">相关深度阅读</p>
+            <ul class="related-list">
+              {relatedArticles.map((item) => (
+                <li>
+                  <a href={normalizePermalink(item.data.permalink)}>
+                    <span class="related-cat">{CATEGORIES[item.data.category].label}</span>
+                    <span class="related-title">{item.data.title}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </aside>
+    </div>
+  </article>
+
+  <script is:inline>
+    (() => {
+      const bar = document.getElementById('reading-progress-bar');
+      if (!bar) return;
+      const update = () => {
+        const scrollTop = window.scrollY;
+        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        const pct = docHeight > 0 ? Math.min(100, Math.max(0, (scrollTop / docHeight) * 100)) : 0;
+        bar.style.width = `${pct}%`;
+      };
+      window.addEventListener('scroll', update, { passive: true });
+      update();
+
+      document.querySelectorAll('.apb-promo').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const code = btn.getAttribute('data-code') || '';
+          const span = btn.querySelector('span');
+          try {
+            await navigator.clipboard.writeText(code);
+            if (span) span.textContent = '已复制 ✓';
+            setTimeout(() => { if (span) span.textContent = '复制'; }, 1600);
+          } catch {
+            if (span) span.textContent = code;
+          }
+        });
+      });
+    })();
+  </script>
+</BaseLayout>
+
+<style>
+  .reading-progress {
+    position: fixed;
+    top: var(--header-height);
+    left: 0;
+    right: 0;
+    height: 3px;
+    z-index: 45;
+    background: transparent;
+  }
+
+  .reading-progress-bar {
+    height: 100%;
+    width: 0;
+    background: linear-gradient(90deg, var(--accent-teal), var(--accent-orange));
+    transition: width 0.08s linear;
+  }
+
+  .article-hero {
+    padding-block: 2.25rem 2rem;
+    background: transparent;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .article-category-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 0.85rem;
+  }
+
+  .article-h1 {
+    margin: 0 0 0.85rem;
+    font-size: clamp(1.65rem, 3vw, 2.35rem);
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+    color: var(--ink-primary);
+    max-width: 28ch;
+  }
+
+  .article-lead {
+    margin: 0 0 1.2rem;
+    font-size: 1.05rem;
+    color: var(--ink-muted);
+    max-width: 72ch;
+    line-height: 1.7;
+  }
+
+  .article-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    color: var(--ink-muted);
+  }
+
+  .article-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-top: 1rem;
+  }
+
+  .article-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 2rem;
+    padding-block: 2.25rem 4rem;
+    align-items: start;
+  }
+
+  @media (min-width: 1120px) {
+    .article-grid {
+      grid-template-columns: 195px minmax(0, 1fr) 250px;
+      gap: 1.75rem;
+    }
+  }
+
+  .article-plans-board {
+    background: var(--bg-card-solid);
+    border: 1px solid var(--border-subtle);
+    border-top: 3px solid var(--accent-teal);
+    border-radius: var(--radius-md);
+    padding: 1.25rem;
+    margin-bottom: 1.85rem;
+  }
+
+  .apb-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .apb-head h2 {
+    margin: 0.3rem 0 0;
+    font-size: 1.18rem;
+  }
+
+  .apb-list {
+    display: grid;
+    gap: 0.9rem;
+  }
+
+  .apb-item {
+    padding: 0.9rem 1rem;
+    background: var(--bg-main);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+  }
+
+  .apb-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    margin-bottom: 0.45rem;
+  }
+
+  .apb-name-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .apb-rank {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 800;
+    padding: 0.18rem 0.45rem;
+    border-radius: 3px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+  }
+
+  .apb-rank.r1 {
+    background: var(--accent-orange);
+    border-color: var(--accent-orange);
+    color: #FFFFFF;
+  }
+
+  .apb-rank.r2 {
+    background: var(--surface-dark);
+    border-color: var(--surface-dark);
+    color: #F4F2EC;
+  }
+
+  .apb-name-row strong a {
+    font-size: 1.04rem;
+    color: var(--ink-primary);
+  }
+
+  .apb-promo {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.18rem 0.5rem;
+    border-radius: 3px;
+    border: 1px dashed var(--accent-orange);
+    background: var(--accent-orange-soft);
+    color: #8F421A;
+    font-size: 0.74rem;
+    cursor: pointer;
+  }
+
+  .apb-promo:hover {
+    background: var(--accent-orange);
+    color: #FFFFFF;
+  }
+
+  .apb-hl {
+    margin: 0 0 0.55rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--accent-teal);
+  }
+
+  .apb-plans {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+    gap: 0.45rem;
+  }
+
+  .apb-plan-chip {
+    display: flex;
+    flex-direction: column;
+    gap: 0.12rem;
+    padding: 0.45rem 0.6rem;
+    background: var(--bg-card-solid);
+    border: 1px solid var(--border-subtle);
+    border-radius: 4px;
+    font-size: 0.78rem;
+  }
+
+  .apb-plan-chip.is-hl {
+    border-color: var(--accent-orange);
+    background: var(--accent-orange-soft);
+  }
+
+  .chip-cycle {
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    color: var(--accent-teal);
+    font-weight: 700;
+  }
+
+  .chip-name {
+    color: var(--ink-muted);
+  }
+
+  .article-toc-col {
+    display: none;
+  }
+
+  @media (min-width: 1120px) {
+    .article-toc-col {
+      display: block;
+    }
+  }
+
+  .toc-sticky {
+    position: sticky;
+    top: calc(var(--header-height) + 1.5rem);
+    max-height: calc(100vh - var(--header-height) - 3rem);
+    overflow-y: auto;
+    padding-right: 0.5rem;
+  }
+
+  .sidebar-label {
+    margin: 0 0 0.75rem;
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+
+  .toc-nav,
+  .mobile-toc-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    border-left: 2px solid var(--border-subtle);
+    padding-left: 0.75rem;
+  }
+
+  .toc-link {
+    font-size: 0.84rem;
+    color: var(--ink-muted);
+    line-height: 1.45;
+  }
+
+  .toc-link:hover {
+    color: var(--accent-teal);
+  }
+
+  .toc-sub {
+    padding-left: 0.65rem;
+    font-size: 0.8rem;
+  }
+
+  .mobile-toc {
+    margin-bottom: 1.5rem;
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: 0.85rem 1rem;
+  }
+
+  .mobile-toc summary {
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 0.92rem;
+    color: var(--ink-primary);
+  }
+
+  .mobile-toc-nav {
+    margin-top: 0.85rem;
+  }
+
+  @media (min-width: 1120px) {
+    .mobile-toc {
+      display: none;
+    }
+  }
+
+  .article-main {
+    min-width: 0;
+  }
+
+  .answer-first {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-left: 4px solid var(--accent-orange);
+    border-radius: var(--radius-md);
+    padding: 1.25rem 1.4rem;
+    margin-bottom: 1.75rem;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .answer-first-header {
+    margin-bottom: 0.65rem;
+  }
+
+  .answer-first p {
+    margin: 0;
+    font-size: 0.99rem;
+    line-height: 1.78;
+    color: var(--ink-primary);
+  }
+
+  .howto-box {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: 1.25rem 1.4rem;
+    margin-bottom: 1.75rem;
+  }
+
+  .howto-box h2 {
+    margin: 0 0 0.85rem;
+    font-size: 1.12rem;
+  }
+
+  .howto-list {
+    margin: 0;
+    padding-left: 1.35rem;
+    display: grid;
+    gap: 0.55rem;
+  }
+
+  .howto-list li strong {
+    display: block;
+    color: var(--ink-primary);
+    font-size: 0.95rem;
+  }
+
+  .howto-list li span {
+    font-size: 0.9rem;
+    color: var(--ink-muted);
+  }
+
+  .article-faq {
+    margin-top: 2.75rem;
+    padding-top: 1.75rem;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .article-faq h2 {
+    margin: 0 0 1.15rem;
+    font-size: 1.35rem;
+  }
+
+  .article-refs {
+    margin-top: 2.25rem;
+    padding: 1.25rem 1.4rem;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+  }
+
+  .article-refs h2 {
+    margin: 0 0 0.75rem;
+    font-size: 1.05rem;
+  }
+
+  .article-refs ul {
+    margin: 0;
+    padding-left: 1.2rem;
+    display: grid;
+    gap: 0.45rem;
+    font-size: 0.88rem;
+  }
+
+  .ref-note {
+    color: var(--ink-muted);
+  }
+
+  .article-aside {
+    display: grid;
+    gap: 1.25rem;
+  }
+
+  @media (min-width: 1120px) {
+    .article-aside {
+      position: sticky;
+      top: calc(var(--header-height) + 1.5rem);
+    }
+  }
+
+  .aside-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: 1.2rem;
+  }
+
+  .aside-brand-box {
+    background: var(--bg-surface);
+  }
+
+  .aside-brand-box h3 {
+    margin: 0.4rem 0 0.45rem;
+    font-size: 1.08rem;
+  }
+
+  .aside-brand-box p {
+    margin: 0 0 1rem;
+    font-size: 0.88rem;
+    color: var(--ink-muted);
+    line-height: 1.6;
+  }
+
+  .aside-links,
+  .related-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.55rem;
+  }
+
+  .aside-links a {
+    font-size: 0.88rem;
+    color: var(--ink-primary);
+    display: block;
+    padding: 0.3rem 0;
+    border-bottom: 1px dashed rgba(216, 215, 208, 0.7);
+  }
+
+  .aside-links li:last-child a {
+    border-bottom: none;
+  }
+
+  .aside-links a:hover {
+    color: var(--accent-teal);
+  }
+
+  .related-list a {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    padding: 0.45rem 0;
+    border-bottom: 1px solid rgba(216, 215, 208, 0.55);
+  }
+
+  .related-list li:last-child a {
+    border-bottom: none;
+  }
+
+  .related-cat {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--accent-teal);
+  }
+
+  .related-title {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--ink-primary);
+    line-height: 1.45;
+  }
+
+  .related-list a:hover .related-title {
+    color: var(--accent-teal);
+  }
+</style>

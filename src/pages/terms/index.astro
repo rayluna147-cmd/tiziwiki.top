@@ -1,0 +1,41 @@
+---
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { SITE } from '@data/site';
+
+const title = '使用条款｜内容声明、合规使用与版权说明 - 梯子星球';
+const description =
+  '梯子星球 TIZI PLANET 使用条款：明确站点技术文档定位、内容免责声明、知识产权归属及读者合规使用提示。';
+---
+
+<BaseLayout title={title} description={description}>
+  <section class="section">
+    <div class="container" style="max-width: 840px;">
+      <ol class="breadcrumbs">
+        <li><a href="/">首页</a></li>
+        <li aria-current="page">使用条款</li>
+      </ol>
+      <span class="eyebrow">TERMS OF USE</span>
+      <h1 class="section-title" style="font-size: clamp(1.85rem, 3vw, 2.45rem);">使用条款</h1>
+      <p class="section-desc" style="margin-bottom: 2rem;">适用站点：{SITE.brandFull} ({SITE.url})</p>
+
+      <div class="prose">
+        <h2>1. 内容性质</h2>
+        <p>
+          梯子星球发布的所有文章、线路说明、IP 知识、客户端教程及品牌档案均以网络技术科普与信息整理为目的，供读者学习与参考，不构成任何形式的法律意见或服务可用性担保。
+        </p>
+        <h2>2. 读者合规责任</h2>
+        <p>
+          访问与使用本站内容的读者应自行遵守所在国家或地区适用的法律法规。本站不鼓励、亦不支持任何违法违规的网络行为。
+        </p>
+        <h2>3. 信息时效与第三方变动</h2>
+        <p>
+          开源客户端版本、代理协议规范以及第三方服务商的套餐与线路配置可能随时变更。尽管我们力求及时核验并记录更新日期，仍建议在做出任何实际决策前以相关官方渠道最新公布信息为准。
+        </p>
+        <h2>4. 版权与转载</h2>
+        <p>
+          除另有注明外，本站原创文章、图表与视觉设计版权归梯子星球（tiziwiki.top）所有。合理引用或非商业摘录请保留明确出处及原始页面链接。
+        </p>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

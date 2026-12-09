@@ -1,0 +1,62 @@
+---
+import BaseLayout from '@layouts/BaseLayout.astro';
+
+const title = '编辑原则与核验规范｜内容维护、套餐记录与数据边界 - 梯子星球';
+const description =
+  '梯子星球 TIZI PLANET 编辑原则：详细说明文章组织方式、机场品牌档案记录规范、套餐排序规则、官方宣传与实测区分及错误反馈流程。';
+---
+
+<BaseLayout title={title} description={description}>
+  <section class="section">
+    <div class="container" style="max-width: 860px;">
+      <ol class="breadcrumbs">
+        <li><a href="/">首页</a></li>
+        <li aria-current="page">编辑原则</li>
+      </ol>
+      <span class="eyebrow">EDITORIAL STANDARDS</span>
+      <h1 class="section-title" style="font-size: clamp(1.85rem, 3vw, 2.5rem);">梯子星球编辑原则与核验规范</h1>
+      <p class="section-desc" style="margin-bottom: 2rem;">
+        透明、克制、可核验是梯子星球长期运营的底线。以下规范适用于全站所有文章、专题页面与品牌数据库记录。
+      </p>
+
+      <div class="prose">
+        <h2>1. 内容如何组织</h2>
+        <p>
+          全站采用“核心支柱专题 → 细分技术百科 → 平台实操教程 → 常见问题与排查”的四层内容架构。每一篇文档均以“直接答案（Answer First）”开篇，随后展开原理、参数对比、操作步骤与参考来源，避免为了凑字数堆砌空洞段落或重复模板句式。
+        </p>
+
+        <h2>2. 品牌资料如何记录</h2>
+        <p>
+          所有机场品牌均通过独立结构化数据库（<code>src/data/airports/</code>）统一管理，包含品牌名称、简介、官方与注册入口、套餐结构、线路类型、节点地区、支持协议、客户端兼容性及最近核验日期。推荐展示顺序由独立配置文件人工维护，不在页面组件中硬编码，也不引入“自动个性化排序”或“智能套餐推荐”。
+        </p>
+
+        <h2>3. 套餐价格如何维护</h2>
+        <ul>
+          <li>全站套餐统一按照<strong>月付 → 季付 → 半年付 → 年付 → 一次性</strong>的固定顺序排列，便于横向比较。</li>
+          <li>严禁虚构套餐名称、价格、流量额度、设备数限制或退款承诺。</li>
+          <li>仅记录经核实来源的公开价格，并在品牌价格变动时同步更新核验日期。</li>
+        </ul>
+
+        <h2>4. 实际观察与品牌官方宣传如何区分</h2>
+        <p>
+          品牌方对线路类型（如 IPLC/IEPL、多线 BGP）、出口 IP 属性（如原生 IP、住宅 IP）的公开描述，在未经过独立复核前均会明确标注为官方说明口径。我们绝不将普通数据中心机房 IP 包装为住宅 IP，也绝不虚构任何测速截图或性能排名。
+        </p>
+
+        <h2>5. 未验证或缺失资料如何处理</h2>
+        <p>
+          任何资料尚不完整的品牌档案，在数据库中一律保持 <code>draft</code>（草稿）状态：不生成公开详情页、不进入 XML Sitemap、不被站内搜索索引，直至补齐真实可验证资料后方切换为 <code>published</code>。
+        </p>
+
+        <h2>6. 内容更新方式</h2>
+        <p>
+          我们仅在文章或数据发生实质性修订时更新“最近更新日期”，绝不为了追逐年份关键词而机械刷改时间戳。已停止维护的历史软件（如 Clash for Windows）会在专题中明确说明历史状态并提供现代替代方案。
+        </p>
+
+        <h2>7. 如何提交错误反馈</h2>
+        <p>
+          如发现任意页面存在协议说明偏差、客户端版本信息过期、链接失效或品牌套餐变动，欢迎通过<a href="/contact/">联系我们页面</a>提交勘误说明。核实后我们会在最近一次站点维护中修正，并记录于<a href="/updates/">内容更新日志</a>。
+        </p>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

@@ -1,0 +1,45 @@
+---
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { SITE } from '@data/site';
+
+const title = '隐私政策｜数据收集与安全说明 - 梯子星球';
+const description =
+  '梯子星球 TIZI PLANET 隐私政策：说明静态网站访问机制、本地搜索索引处理方式、第三方链接边界与用户隐私保护原则。';
+---
+
+<BaseLayout title={title} description={description}>
+  <section class="section">
+    <div class="container" style="max-width: 840px;">
+      <ol class="breadcrumbs">
+        <li><a href="/">首页</a></li>
+        <li aria-current="page">隐私政策</li>
+      </ol>
+      <span class="eyebrow">PRIVACY POLICY</span>
+      <h1 class="section-title" style="font-size: clamp(1.85rem, 3vw, 2.45rem);">隐私政策</h1>
+      <p class="section-desc" style="margin-bottom: 2rem;">生效日期：2026 年 · 适用站点：{SITE.url}</p>
+
+      <div class="prose">
+        <h2>1. 静态网站与最小化数据原则</h2>
+        <p>
+          梯子星球（tiziwiki.top）是基于 Astro 构建的纯静态内容网站。我们不设强制用户注册登录系统，不收集个人敏感身份信息，也不在浏览器端植入侵入式跨站追踪脚本。
+        </p>
+        <h2>2. 站内搜索与本地索引</h2>
+        <p>
+          本站全站搜索由 Pagefind 提供，搜索匹配过程完全在您的浏览器本地通过静态分片索引完成，您的搜索关键词不会被写入本站应用数据库。
+        </p>
+        <h2>3. 托管基础设施日志</h2>
+        <p>
+          本站静态文件托管于 Cloudflare Pages，基础网络访问日志（如用于安全防护与 DDoS 缓解的 IP 与请求头信息）遵循 Cloudflare 的隐私与安全条款处理。
+        </p>
+        <h2>4. 外部链接说明</h2>
+        <p>
+          站内文章或品牌档案可能包含指向第三方开源项目（如 GitHub）或品牌官网的外部链接。一旦您离开 {SITE.domain}，目标网站的隐私政策由其运营方独立负责。
+        </p>
+        <h2>5. 隐私相关联系</h2>
+        <p>
+          如对本隐私政策有任何疑问，可通过 <a href={`mailto:${SITE.email}`}>{SITE.email}</a> 与我们联系。
+        </p>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
